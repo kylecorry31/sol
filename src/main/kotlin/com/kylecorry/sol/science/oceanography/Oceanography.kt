@@ -6,6 +6,7 @@ import com.kylecorry.sol.math.optimization.NoisyExtremaFinder
 import com.kylecorry.sol.science.astronomy.Astronomy
 import com.kylecorry.sol.science.astronomy.moon.MoonTruePhase
 import com.kylecorry.sol.science.geophysics.Geophysics
+import com.kylecorry.sol.science.oceanography.waterlevel.HarmonicWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.IWaterLevelCalculator
 import com.kylecorry.sol.time.Time
 import com.kylecorry.sol.units.Coordinate
@@ -14,12 +15,20 @@ import com.kylecorry.sol.units.DistanceUnits
 import com.kylecorry.sol.units.Pressure
 import com.kylecorry.sol.units.PressureUnits
 import java.time.Duration
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import kotlin.math.floor
 
 object Oceanography {
 
     const val DENSITY_SALT_WATER = 1023.6f
     const val DENSITY_FRESH_WATER = 997.0474f
+
+    // The lunar node is near 90 degrees in this year, so the nodal factors average out to about their 18.6 year
+    // means and one year of tides gives about the same datum as the 19 year National Tidal Datum Epoch
+    private val MEAN_LOWER_LOW_WATER_START = ZonedDateTime.of(2019, 9, 1, 0, 0, 0, 0, ZoneOffset.UTC)
+    private val MEAN_LOWER_LOW_WATER_END = ZonedDateTime.of(2020, 9, 1, 0, 0, 0, 0, ZoneOffset.UTC)
+    private const val LUNAR_DAY_HOURS = 24.8412
 
     fun getDepth(
         pressure: Pressure,
@@ -78,6 +87,43 @@ object Oceanography {
             waterLevelCalculator.calculate(start.plusMinutes(it.toLong())).toDouble()
         }
         return extrema.map { Tide(start.plusMinutes(it.point.x.toLong()), it.isHigh, it.point.y) }
+    }
+
+    /**
+     * Gets the mean lower low water (MLLW), the average height of the lowest tide of each lunar day. This is the
+     * datum that NOAA tide predictions use.
+     * @param harmonics The tidal harmonics of the location
+     * @return The mean lower low water, relative to the mean sea level of the harmonics (usually negative)
+     */
+    fun getMeanLowerLowWater(harmonics: List<TidalHarmonic>): Float {
+        val hours = Duration.between(MEAN_LOWER_LOW_WATER_START, MEAN_LOWER_LOW_WATER_END).toHours().toInt()
+        val levels = HarmonicWaterLevelCalculator(harmonics)
+            .calculate(MEAN_LOWER_LOW_WATER_START, Duration.ofHours(1), hours)
+
+        val lowerLows = mutableMapOf<Int, Double>()
+        for (i in 1 until levels.lastIndex) {
+            if (levels[i] < levels[i - 1] && levels[i] <= levels[i + 1]) {
+                val lunarDay = floor(i / LUNAR_DAY_HOURS).toInt()
+                val low = getParabolaMinimum(
+                    levels[i - 1].toDouble(),
+                    levels[i].toDouble(),
+                    levels[i + 1].toDouble()
+                )
+                lowerLows[lunarDay] = minOf(lowerLows[lunarDay] ?: low, low)
+            }
+        }
+        return lowerLows.values.average().toFloat()
+    }
+
+    /**
+     * The minimum of the parabola through three evenly spaced values, which refines a minimum of a sampled series
+     */
+    private fun getParabolaMinimum(before: Double, at: Double, after: Double): Double {
+        val curvature = before - 2 * at + after
+        if (curvature <= 0) {
+            return at
+        }
+        return at - (before - after) * (before - after) / (8 * curvature)
     }
 
     /**

@@ -10,7 +10,9 @@ import com.kylecorry.sol.units.*
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
 import java.net.http.HttpClient
 import java.time.*
@@ -326,7 +328,137 @@ internal class OceanographyTest {
     }
 
 
+    @ParameterizedTest
+    @MethodSource("provideMeanLowerLowWater")
+    fun getMeanLowerLowWater(harmonics: List<TidalHarmonic>, meanSeaLevelAboveMeanLowerLowWater: Float) {
+        val datum = Oceanography.getMeanLowerLowWater(harmonics)
+        assertEquals(-meanSeaLevelAboveMeanLowerLowWater, datum, 0.03f)
+    }
+
     companion object {
+
+        @JvmStatic
+        fun provideMeanLowerLowWater(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of(
+                    listOf(
+                        TidalHarmonic(TideConstituent.M2, 0.505f, 2.3f),
+                        TidalHarmonic(TideConstituent.S2, 0.108f, 25.0f),
+                        TidalHarmonic(TideConstituent.N2, 0.124f, 345.8f),
+                        TidalHarmonic(TideConstituent.K1, 0.062f, 166.1f),
+                        TidalHarmonic(TideConstituent.M4, 0.057f, 35.8f),
+                        TidalHarmonic(TideConstituent.O1, 0.047f, 202.0f),
+                        TidalHarmonic(TideConstituent.M6, 0.005f, 220.1f),
+                        TidalHarmonic(TideConstituent.MK3, 0.008f, 19.5f),
+                        TidalHarmonic(TideConstituent.S4, 0.007f, 5.1f),
+                        TidalHarmonic(TideConstituent.MN4, 0.026f, 347.9f),
+                        TidalHarmonic(TideConstituent.NU2, 0.021f, 341.0f),
+                        TidalHarmonic(TideConstituent.S6, 0.001f, 222.9f),
+                        TidalHarmonic(TideConstituent.MU2, 0.025f, 344.5f),
+                        TidalHarmonic(TideConstituent.TWO_N2, 0.018f, 333.0f),
+                        TidalHarmonic(TideConstituent.OO1, 0.004f, 195.7f),
+                        TidalHarmonic(TideConstituent.LAM2, 0.002f, 345.5f),
+                        TidalHarmonic(TideConstituent.S1, 0.007f, 121.9f),
+                        TidalHarmonic(TideConstituent.M1, 0.004f, 204.0f),
+                        TidalHarmonic(TideConstituent.J1, 0.005f, 181.1f),
+                        TidalHarmonic(TideConstituent.MM, 0.017f, 73.9f),
+                        TidalHarmonic(TideConstituent.SSA, 0.016f, 75.1f),
+                        TidalHarmonic(TideConstituent.SA, 0.061f, 145.3f),
+                        TidalHarmonic(TideConstituent.RHO, 0.003f, 230.9f),
+                        TidalHarmonic(TideConstituent.Q1, 0.013f, 185.3f),
+                        TidalHarmonic(TideConstituent.T2, 0.009f, 9.0f),
+                        TidalHarmonic(TideConstituent.R2, 0.001f, 252.2f),
+                        TidalHarmonic(TideConstituent.TWO_Q1, 0.002f, 172.9f),
+                        TidalHarmonic(TideConstituent.P1, 0.022f, 176.6f),
+                        TidalHarmonic(TideConstituent.TWO_SM2, 0.002f, 48.8f),
+                        TidalHarmonic(TideConstituent.M3, 0.006f, 34.1f),
+                        TidalHarmonic(TideConstituent.L2, 0.011f, 349.9f),
+                        TidalHarmonic(TideConstituent.TWO_MK3, 0.01f, 357.1f),
+                        TidalHarmonic(TideConstituent.K2, 0.03f, 21.7f),
+                        TidalHarmonic(TideConstituent.M8, 0.001f, 330.4f),
+                        TidalHarmonic(TideConstituent.MS4, 0.014f, 106.4f)
+                    ),
+                    0.529f
+                ),
+                Arguments.of(
+                    listOf(
+                        TidalHarmonic(TideConstituent.M2, 0.576f, 208.2f),
+                        TidalHarmonic(TideConstituent.S2, 0.137f, 216.2f),
+                        TidalHarmonic(TideConstituent.N2, 0.122f, 183.2f),
+                        TidalHarmonic(TideConstituent.K1, 0.37f, 225.4f),
+                        TidalHarmonic(TideConstituent.M4, 0.022f, 136.8f),
+                        TidalHarmonic(TideConstituent.O1, 0.23f, 208.4f),
+                        TidalHarmonic(TideConstituent.M6, 0.002f, 7.3f),
+                        TidalHarmonic(TideConstituent.MK3, 0.018f, 124.1f),
+                        TidalHarmonic(TideConstituent.MN4, 0.008f, 112.0f),
+                        TidalHarmonic(TideConstituent.NU2, 0.026f, 189.9f),
+                        TidalHarmonic(TideConstituent.MU2, 0.007f, 100.2f),
+                        TidalHarmonic(TideConstituent.TWO_N2, 0.013f, 153.3f),
+                        TidalHarmonic(TideConstituent.OO1, 0.012f, 260.0f),
+                        TidalHarmonic(TideConstituent.LAM2, 0.007f, 214.3f),
+                        TidalHarmonic(TideConstituent.S1, 0.007f, 282.6f),
+                        TidalHarmonic(TideConstituent.M1, 0.011f, 237.5f),
+                        TidalHarmonic(TideConstituent.J1, 0.019f, 244.3f),
+                        TidalHarmonic(TideConstituent.SSA, 0.03f, 272.3f),
+                        TidalHarmonic(TideConstituent.SA, 0.044f, 200.2f),
+                        TidalHarmonic(TideConstituent.MF, 0.015f, 153.1f),
+                        TidalHarmonic(TideConstituent.RHO, 0.009f, 200.0f),
+                        TidalHarmonic(TideConstituent.Q1, 0.041f, 202.4f),
+                        TidalHarmonic(TideConstituent.T2, 0.009f, 204.6f),
+                        TidalHarmonic(TideConstituent.R2, 0.001f, 126.8f),
+                        TidalHarmonic(TideConstituent.TWO_Q1, 0.006f, 208.6f),
+                        TidalHarmonic(TideConstituent.P1, 0.114f, 222.1f),
+                        TidalHarmonic(TideConstituent.TWO_SM2, 0.003f, 37.3f),
+                        TidalHarmonic(TideConstituent.M3, 0.003f, 37.6f),
+                        TidalHarmonic(TideConstituent.L2, 0.018f, 229.6f),
+                        TidalHarmonic(TideConstituent.TWO_MK3, 0.014f, 92.2f),
+                        TidalHarmonic(TideConstituent.K2, 0.04f, 206.0f),
+                        TidalHarmonic(TideConstituent.M8, 0.001f, 108.5f),
+                        TidalHarmonic(TideConstituent.MS4, 0.01f, 149.0f)
+                    ),
+                    0.951f
+                ),
+                Arguments.of(
+                    listOf(
+                        TidalHarmonic(TideConstituent.M2, 0.671f, 18.2f),
+                        TidalHarmonic(TideConstituent.S2, 0.128f, 42.9f),
+                        TidalHarmonic(TideConstituent.N2, 0.156f, 0.5f),
+                        TidalHarmonic(TideConstituent.K1, 0.103f, 178.5f),
+                        TidalHarmonic(TideConstituent.M4, 0.024f, 264.1f),
+                        TidalHarmonic(TideConstituent.O1, 0.051f, 176.3f),
+                        TidalHarmonic(TideConstituent.M6, 0.023f, 150.4f),
+                        TidalHarmonic(TideConstituent.MK3, 0.008f, 69.5f),
+                        TidalHarmonic(TideConstituent.S4, 0.011f, 20.8f),
+                        TidalHarmonic(TideConstituent.MN4, 0.011f, 265.9f),
+                        TidalHarmonic(TideConstituent.NU2, 0.026f, 359.7f),
+                        TidalHarmonic(TideConstituent.S6, 0.001f, 272.0f),
+                        TidalHarmonic(TideConstituent.MU2, 0.023f, 10.0f),
+                        TidalHarmonic(TideConstituent.TWO_N2, 0.022f, 347.7f),
+                        TidalHarmonic(TideConstituent.OO1, 0.003f, 209.5f),
+                        TidalHarmonic(TideConstituent.LAM2, 0.008f, 10.5f),
+                        TidalHarmonic(TideConstituent.S1, 0.013f, 132.1f),
+                        TidalHarmonic(TideConstituent.M1, 0.004f, 247.4f),
+                        TidalHarmonic(TideConstituent.J1, 0.004f, 196.6f),
+                        TidalHarmonic(TideConstituent.SSA, 0.032f, 55.3f),
+                        TidalHarmonic(TideConstituent.SA, 0.094f, 144.6f),
+                        TidalHarmonic(TideConstituent.RHO, 0.002f, 143.9f),
+                        TidalHarmonic(TideConstituent.Q1, 0.011f, 196.6f),
+                        TidalHarmonic(TideConstituent.T2, 0.012f, 32.4f),
+                        TidalHarmonic(TideConstituent.R2, 0.002f, 299.9f),
+                        TidalHarmonic(TideConstituent.TWO_Q1, 0.004f, 234.6f),
+                        TidalHarmonic(TideConstituent.P1, 0.033f, 178.8f),
+                        TidalHarmonic(TideConstituent.TWO_SM2, 0.002f, 357.9f),
+                        TidalHarmonic(TideConstituent.M3, 0.01f, 66.1f),
+                        TidalHarmonic(TideConstituent.L2, 0.023f, 21.0f),
+                        TidalHarmonic(TideConstituent.TWO_MK3, 0.006f, 44.7f),
+                        TidalHarmonic(TideConstituent.K2, 0.036f, 44.5f),
+                        TidalHarmonic(TideConstituent.M8, 0.002f, 332.2f),
+                        TidalHarmonic(TideConstituent.MS4, 0.015f, 258.9f)
+                    ),
+                    0.783f
+                )
+            )
+        }
 
         @JvmStatic
         fun provideTides(): Stream<Arguments> {

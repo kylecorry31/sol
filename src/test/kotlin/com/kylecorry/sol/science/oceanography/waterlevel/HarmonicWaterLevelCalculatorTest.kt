@@ -4,6 +4,7 @@ import com.kylecorry.sol.science.oceanography.TidalHarmonic
 import com.kylecorry.sol.science.oceanography.TideConstituent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -75,5 +76,30 @@ internal class HarmonicWaterLevelCalculatorTest {
             calculator.calculate(ZonedDateTime.of(2030, 3, 15, 6, 0, 0, 0, ZoneId.of("UTC"))),
             0.02f
         )
+    }
+
+    @Test
+    fun calculateSeriesMatchesCalculate() {
+        val harmonics = listOf(
+            TidalHarmonic(TideConstituent.M2, 1.66f, 2.3f),
+            TidalHarmonic(TideConstituent.S2, 0.35f, 25f),
+            TidalHarmonic(TideConstituent.N2, 0.41f, 345.8f),
+            TidalHarmonic(TideConstituent.K1, 0.2f, 166.1f),
+            TidalHarmonic(TideConstituent.O1, 0.15f, 202f),
+            TidalHarmonic(TideConstituent.M4, 0.19f, 35.8f),
+            TidalHarmonic(TideConstituent.SA, 0.06f, 145.3f),
+            TidalHarmonic(TideConstituent.Z0, 0.5f, 0f)
+        )
+        val start = ZonedDateTime.of(2021, 12, 22, 2, 35, 10, 0, ZoneId.of("America/New_York"))
+        val step = Duration.ofMinutes(7)
+        val count = 1000
+        val calculator = HarmonicWaterLevelCalculator(harmonics)
+
+        val series = HarmonicWaterLevelCalculator(harmonics).calculate(start, step, count)
+
+        for (i in 0 until count) {
+            val expected = calculator.calculate(start.plus(step.multipliedBy(i.toLong())))
+            assertEquals(expected, series[i], 0.0001f)
+        }
     }
 }
