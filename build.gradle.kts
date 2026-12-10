@@ -63,7 +63,7 @@ repositories {
 }
 
 dependencies {
-    detektPlugins("com.kylecorry:orion:1.1.0")
+    detektPlugins("com.kylecorry:orion:1.2.0")
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.willowtreeapps.assertk:assertk-jvm:0.28.1")
