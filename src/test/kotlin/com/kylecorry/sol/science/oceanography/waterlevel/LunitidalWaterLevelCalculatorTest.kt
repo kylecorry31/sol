@@ -43,6 +43,28 @@ internal class LunitidalWaterLevelCalculatorTest {
     }
 
     @Test
+    fun calculateRisingFromEstimatedLowTide() {
+        val location = Coordinate(42.0, -72.0)
+        val range = Range(0f, 12f)
+        val calculator = LunitidalWaterLevelCalculator(
+            Duration.ofHours(2),
+            location,
+            waterLevelRange = range
+        )
+
+        assertEquals(
+            6.0f,
+            calculator.calculate(ZonedDateTime.parse("2026-04-10T18:31:00-04:00[America/New_York]")),
+            0.3f
+        )
+        assertEquals(
+            12.0f,
+            calculator.calculate(ZonedDateTime.parse("2026-04-10T21:35:00-04:00[America/New_York]")),
+            0.1f
+        )
+    }
+
+    @Test
     fun calculateWithLowLunitidalInterval() {
         val location = Coordinate(42.0, -72.0)
         val range = Range(0f, 12f)

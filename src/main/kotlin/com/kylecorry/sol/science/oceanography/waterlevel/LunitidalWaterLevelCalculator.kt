@@ -104,11 +104,11 @@ class LunitidalWaterLevelCalculator(
             } else {
                 null
             }
-            getClosestTime(time, listOf(previousHigh, low), isNext)?.let {
-                if (it == previousHigh) {
-                    Tide.high(it, waterLevelRange?.end)
-                } else {
+            getClosestTime(time, listOf(previousHigh, low, nextHigh), isNext)?.let {
+                if (it == low) {
                     Tide.low(it, waterLevelRange?.start)
+                } else {
+                    Tide.high(it, waterLevelRange?.end)
                 }
             }
         }
