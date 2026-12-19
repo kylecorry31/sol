@@ -7,7 +7,7 @@ plugins {
     kotlin("jvm") version "2.5.0"
     id("java-library")
     id("maven-publish")
-    id("dev.detekt") version "2.0.0-alpha.6"
+    id("dev.detekt") version "2.0.0-alpha.7"
 }
 
 val versionName = "19.7.0"
