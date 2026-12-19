@@ -2000,4 +2000,23 @@ class MeteorologyTest {
 
     }
 
+    @ParameterizedTest
+    @CsvSource("0, 0.1", "1, 4.0", "2, 6.55", "5, 9.13", "8, 9.57")
+    fun raindropsFallFasterTheLargerTheyAre(diameterMillimeters: Float, metersPerSecond: Float) {
+        assertEquals(metersPerSecond, Meteorology.getRaindropTerminalVelocity(diameterMillimeters), 0.01f)
+    }
+
+    @ParameterizedTest
+    @CsvSource("1, 4.1", "10, 2.52", "100, 1.55")
+    fun heavierRainHasMoreLargeDrops(millimetersPerHour: Float, falloff: Float) {
+        assertEquals(falloff, Meteorology.getRaindropSizeFalloff(millimetersPerHour), 0.01f)
+    }
+
+    @Test
+    fun strongerStrokesMakeLowerThunder() {
+        assertEquals(173f, Meteorology.getThunderFrequency(5e5f), 1f)
+        assertEquals(173f / 2f, Meteorology.getThunderFrequency(2e6f), 1f)
+        assertEquals(173f * 0.5f, Meteorology.getThunderFrequency(5e5f, airPressurePascals = 101325f / 4f), 1f)
+    }
+
 }

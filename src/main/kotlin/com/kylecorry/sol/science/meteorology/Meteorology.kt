@@ -27,8 +27,20 @@ import java.time.ZonedDateTime
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.pow
+import com.kylecorry.sol.science.acoustics.Acoustics
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sqrt
 
 object Meteorology {
+
+    /**
+     * The number of raindrops of each size in the Marshall-Palmer distribution N(D) = N0 e^(-falloff D), per cubic
+     * meter of air per millimeter of diameter
+     */
+    const val RAINDROP_SIZE_INTERCEPT = 8000f
+
+    private const val SEA_LEVEL_PASCALS = 101325f
 
     private val cloudService = CloudService()
 
@@ -426,5 +438,31 @@ object Meteorology {
         return KoppenGeigerClimateClassifier.classify(temperatures, precipitation)
     }
 
+    /**
+     * @return the fall speed of a raindrop in still air, in meters per second (Atlas et al. 1973)
+     */
+    fun getRaindropTerminalVelocity(diameterMillimeters: Float): Float {
+        return (9.65f - 10.3f * exp(-0.6f * diameterMillimeters)).coerceAtLeast(0.1f)
+    }
+
+    /**
+     * @return how quickly larger drops become rarer in the Marshall-Palmer distribution N(D) = N0 e^(-falloff D),
+     * per millimeter
+     */
+    fun getRaindropSizeFalloff(rainfallMillimetersPerHour: Float): Float {
+        return 4.1f * rainfallMillimetersPerHour.pow(-0.21f)
+    }
+
+    /**
+     * The frequency at which thunder from a piece of lightning channel is loudest. The stroke heats the air until it
+     * pushes out a shock, which settles into a sound wave once it has spread to the relaxation radius
+     * sqrt(E / (pi p)) (Few 1969).
+     *
+     * @return hertz
+     */
+    fun getThunderFrequency(joulesPerMeter: Float, airPressurePascals: Float = SEA_LEVEL_PASCALS): Float {
+        val relaxationMeters = sqrt(joulesPerMeter / (PI.toFloat() * airPressurePascals))
+        return 0.63f * Acoustics.SPEED_OF_SOUND_METERS_PER_SECOND / relaxationMeters
+    }
 
 }

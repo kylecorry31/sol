@@ -23,8 +23,11 @@ import com.kylecorry.sol.units.Weight
 import com.kylecorry.sol.units.WeightUnits
 import java.time.Duration
 import kotlin.math.absoluteValue
+import kotlin.math.pow
 
 object Physics {
+
+    const val WATER_SURFACE_TENSION_PER_DENSITY = 7.2e-5f
 
     private val solver = RungeKutta4thOrderSolver()
 
@@ -158,6 +161,20 @@ object Physics {
         val speedMps = speed.convertTo(DistanceUnits.Meters, TimeUnits.Seconds).value
         val joules = 0.5f * massKg * speedMps * speedMps
         return Energy.from(joules, EnergyUnits.Joules)
+    }
+
+    /**
+     * The radius above which turbulence breaks bubbles apart, from the Hinze scale
+     * d = 0.725 (sigma / rho)^0.6 epsilon^-0.4
+     *
+     * @param surfaceTensionPerDensity in cubic meters per square second
+     * @return millimeters
+     */
+    fun getHinzeBubbleRadius(
+        turbulenceWattsPerKilogram: Float,
+        surfaceTensionPerDensity: Float = WATER_SURFACE_TENSION_PER_DENSITY
+    ): Float {
+        return 1000f * 0.725f * surfaceTensionPerDensity.pow(0.6f) * turbulenceWattsPerKilogram.pow(-0.4f) / 2f
     }
 
 }

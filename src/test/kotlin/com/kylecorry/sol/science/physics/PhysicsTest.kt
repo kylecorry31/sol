@@ -166,4 +166,10 @@ class PhysicsTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource("1, 1.186", "0.2, 2.258", "10, 0.472")
+    fun turbulenceBreaksUpBubblesAboveTheHinzeScale(wattsPerKilogram: Float, radiusMillimeters: Float) {
+        assertEquals(radiusMillimeters, Physics.getHinzeBubbleRadius(wattsPerKilogram), 0.01f)
+    }
+
 }

@@ -19,3 +19,23 @@ fun Random.nextGaussian(): Double {
 
     error("Unable to calculate nextGaussian after 128 attempts")
 }
+
+fun Random.nextFloat(from: Float, until: Float): Float {
+    return from + (until - from) * nextFloat()
+}
+
+/**
+ * @return a random length, such as the wait until something which happens at random next happens, where shorter
+ * lengths are more common, and which is this long on average
+ */
+fun Random.nextExponential(average: Float = 1f): Float {
+    return -ln(1f - nextFloat()) * average
+}
+
+/**
+ * @return the distance from the center to a random point spread evenly over a ring, where more of the points are
+ * further out as the ring is wider there
+ */
+fun Random.nextRadiusInRing(innerRadius: Float, outerRadius: Float): Float {
+    return sqrt(nextFloat(innerRadius * innerRadius, outerRadius * outerRadius))
+}
