@@ -4,6 +4,7 @@ import com.kylecorry.sol.science.astronomy.Astronomy
 import com.kylecorry.sol.science.astronomy.units.CelestialObservation
 import com.kylecorry.sol.units.Bearing
 import com.kylecorry.sol.units.Coordinate
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -42,6 +43,24 @@ class PlateSolverTest {
         }
         assertTrue(identified > total * 0.8, "Identified $identified of $total")
         assertTrue(correct == identified, "Correct $correct of $identified")
+    }
+
+    @Test
+    fun identifySydneyStarsWithoutLocation() {
+        val time = ZonedDateTime.parse("2000-01-15T11:00Z")
+        // Swiss Ephemeris azalt at 33.87 S, 151.21 E using J2000 coordinates and apparent altitudes.
+        val stars = mapOf(
+            CelestialObservation(Bearing.from(65.94f), 57.46f) to "Sirius",
+            CelestialObservation(Bearing.from(143.68f), 63.81f) to "Canopus",
+            CelestialObservation(Bearing.from(18.29f), 63.25f) to "Rigel",
+            CelestialObservation(Bearing.from(26.33f), 45.22f) to "Betelgeuse",
+            CelestialObservation(Bearing.from(218.54f), 51.35f) to "Achernar",
+            CelestialObservation(Bearing.from(55.88f), 32.71f) to "Procyon",
+            CelestialObservation(Bearing.from(358.2f), 39.62f) to "Aldebaran",
+            CelestialObservation(Bearing.from(89.89f), 60.53f) to "Adhara"
+        )
+        val detected = Astronomy.plateSolve(stars.keys.toList(), time)
+        assertEquals(stars, detected.associate { it.reading to it.star.name })
     }
 
     private fun visibleStars(location: Coordinate, time: ZonedDateTime, maxMagnitude: Float) =

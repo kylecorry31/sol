@@ -58,7 +58,7 @@ internal object SkyCatalog {
         withRefraction: Boolean = true,
         minAltitude: Double = -90.0
     ): List<BodyPosition> {
-        val minZ = sin(Math.toRadians(minAltitude))
+        val minZ = sin(Math.toRadians(minAltitude.coerceAtLeast(-90.0)))
         return bodies.map { getPosition(it, time, location, withRefraction) }.filter { it.vector.z >= minZ }
     }
 }
