@@ -94,7 +94,7 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
     fun containsLongitude(longitude: Double): Boolean {
         return if (containsAllLongitudes()) {
             true
-        } else if (east < 0 && west > 0) {
+        } else if (west > east) {
             longitude >= west || longitude <= east
         } else {
             longitude in west..east

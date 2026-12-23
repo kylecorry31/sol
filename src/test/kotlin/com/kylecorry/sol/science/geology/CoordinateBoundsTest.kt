@@ -130,6 +130,22 @@ internal class CoordinateBoundsTest {
                 ),
                 Arguments.of(
                     CoordinateBounds(1.0, -170.0, -1.0, 170.0), Coordinate(1.0, -180.0), true
+                ),
+                // Over 180 degrees wide and crossing the 180th meridian
+                Arguments.of(
+                    CoordinateBounds(1.0, 10.0, -1.0, 150.0), Coordinate(1.0, 180.0), true
+                ),
+                Arguments.of(
+                    CoordinateBounds(1.0, 10.0, -1.0, 150.0), Coordinate(1.0, 5.0), true
+                ),
+                Arguments.of(
+                    CoordinateBounds(1.0, 10.0, -1.0, 150.0), Coordinate(1.0, 100.0), false
+                ),
+                Arguments.of(
+                    CoordinateBounds(1.0, -150.0, -1.0, -10.0), Coordinate(1.0, 100.0), true
+                ),
+                Arguments.of(
+                    CoordinateBounds(1.0, -150.0, -1.0, -10.0), Coordinate(1.0, -100.0), false
                 )
             )
         }
