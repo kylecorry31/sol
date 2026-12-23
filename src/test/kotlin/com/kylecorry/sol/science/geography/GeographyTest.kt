@@ -57,7 +57,12 @@ class GeographyTest {
     @ParameterizedTest
     @CsvSource(
         "6378137, 0, 0, 0, 0, 0",
-        "5903039.0, 2148530.5, 1100250.2, 10, 20, 10"
+        "5903039.0, 2148530.5, 1100250.2, 10, 20, 10",
+        // EPSG Guidance Note 7-2, method 9602: 53°48'33.820"N, 2°07'46.380"E, 73 m
+        "3771793.968, 140253.342, 5124304.349, 53.8093944, 2.12955, 73",
+        // The poles are at the WGS84 semi-minor axis
+        "0, 0, 6356752.314, 90, 0, 0",
+        "0, 0, -6356752.314, -90, 0, 0",
     )
     fun getLocationFromECEF(
         x: Float,
@@ -68,9 +73,10 @@ class GeographyTest {
         expectedElevation: Float
     ) {
         val coordinate = Geography.getLocationFromECEF(Vector3(x, y, z))
-        assertEquals(expectedLatitude, coordinate.coordinate.latitude, 0.1)
-        assertEquals(expectedLongitude, coordinate.coordinate.longitude, 0.1)
-        assertEquals(expectedElevation, coordinate.elevation.meters().value, 0.1f)
+        assertEquals(expectedLatitude, coordinate.coordinate.latitude, 0.00001)
+        assertEquals(expectedLongitude, coordinate.coordinate.longitude, 0.00001)
+        // ECEF coordinates are floats, which have a resolution of 0.5 m at the Earth's surface
+        assertEquals(expectedElevation, coordinate.elevation.meters().value, 0.25f)
     }
 
     @Test

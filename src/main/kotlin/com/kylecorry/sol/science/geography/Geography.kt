@@ -130,16 +130,16 @@ object Geography {
         val z = ecef.z.toDouble()
         val a = ReferenceEllipsoid.wgs84.a
         val b = ReferenceEllipsoid.wgs84.b
-        val e = sqrt(1 - square(b) / square(a))
+        val eSquared = 1 - square(b) / square(a)
+        val secondESquared = eSquared / (1 - eSquared)
         val p = sqrt(square(x) + square(y))
         val theta = atan2(z * a, p * b)
         val lon = atan2(y, x)
         val lat = atan2(
-            z + square(e) * b * sin(theta).pow(3),
-            p - square(e) * a * cos(theta).pow(3)
+            z + secondESquared * b * sin(theta).pow(3),
+            p - eSquared * a * cos(theta).pow(3)
         )
-        val n = a / sqrt(1 - square(e) * square(sin(lat)))
-        val alt = p / cos(lat) - n
+        val alt = p * cos(lat) + z * sin(lat) - a * sqrt(1 - eSquared * square(sin(lat)))
         return Location(
             Coordinate(lat.toDegrees(), lon.toDegrees()),
             Distance.meters(alt.toFloat())

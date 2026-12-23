@@ -666,6 +666,20 @@ class TimeTest {
         assertEquals(expected, actual)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        // Centers of the time zone boundaries, excluding Antarctic territory
+        "Africa/Johannesburg, -34.65, 27.31",
+        "Australia/Perth, -24.31, 120.88",
+        "America/Argentina/Ushuaia, -53.86, -66.03",
+        "America/Punta_Arenas, -52.65, -71.06",
+    )
+    fun getLocationFromTimeZone(zone: String, latitude: Double, longitude: Double) {
+        val actual = Time.getLocationFromTimeZone(ZoneId.of(zone))
+        assertEquals(latitude, actual.latitude, 1.0)
+        assertEquals(longitude, actual.longitude, 1.0)
+    }
+
     private fun assertDurationEquals(expected: Duration, actual: Duration, delta: Duration) {
         val diff = expected.minus(actual).abs()
         if (diff > delta) {
