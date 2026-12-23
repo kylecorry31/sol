@@ -1,5 +1,6 @@
 package com.kylecorry.sol.math.analysis
 
+import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.math.trigonometry.CosineWave
 import com.kylecorry.sol.math.trigonometry.Trigonometry
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -9,6 +10,7 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import java.util.stream.Stream
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
@@ -231,6 +233,30 @@ internal class TrigonometryTest {
     fun cosDegreesFloat(angle: Double, expected: Double) {
         val actual = Trigonometry.cosDegrees(angle.toFloat())
         assertEquals(expected.toFloat(), actual, 0.00001f)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        // Tide gaps in hours, using the M2 constituent (period of 12.4206 hours)
+        "0, 1.2, 6.21, -0.3, , 1",
+        "0, 1.2, 6.21, -0.3, 12.4206, 1",
+        "0, 1.2, 9, -0.3, 12.4206, 1",
+        "0, -0.3, 9, 1.2, 12.4206, 1",
+        "0, 1.2, 5, -0.3, 12.4206, 1",
+        "3, 1.2, 21.63, -0.3, 12.4206, 3",
+        "0, 1.2, 31.05, -0.3, 12.4206, 5",
+        "0, 1.2, 43.47, -0.3, 12.4206, 7",
+    )
+    fun connect(x1: Float, y1: Float, x2: Float, y2: Float, approximatePeriod: Float?, expectedHalfCycles: Int) {
+        val wave = Trigonometry.connect(
+            Vector2(x1, y1),
+            Vector2(x2, y2),
+            approximatePeriod?.let { 2 * PI.toFloat() / it }
+        )
+
+        assertEquals(y1, wave.calculate(x1), 0.001f)
+        assertEquals(y2, wave.calculate(x2), 0.001f)
+        assertEquals(expectedHalfCycles * PI.toFloat() / (x2 - x1), wave.frequency, 0.0001f)
     }
 
     companion object {

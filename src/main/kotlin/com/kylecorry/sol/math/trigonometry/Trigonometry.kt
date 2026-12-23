@@ -11,10 +11,8 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.log2
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.tan
@@ -177,21 +175,8 @@ object Trigonometry {
         var frequency = PI / period
 
         if (approximateFrequency != null) {
-            val below =
-                frequency * (Arithmetic.power(
-                    2,
-                    floor(log2(approximateFrequency / frequency)).toInt()
-                ) + 1)
-            val above = frequency * (Arithmetic.power(
-                2,
-                ceil(log2(approximateFrequency / frequency)).toInt()
-            ) + 1)
-
-            frequency = if (abs(approximateFrequency - below) < abs(approximateFrequency - above)) {
-                below
-            } else {
-                above
-            }
+            // The points are only a high and a low if there is an odd number of half periods between them
+            frequency *= 2 * floor(approximateFrequency / frequency / 2) + 1
         }
 
         val amplitude = (if (first.y > second.y) 1 else -1) * deltaY / 2
