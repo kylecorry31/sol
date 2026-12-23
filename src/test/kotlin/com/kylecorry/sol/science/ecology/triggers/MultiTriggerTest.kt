@@ -4,6 +4,7 @@ import com.kylecorry.sol.math.Range
 import com.kylecorry.sol.science.ecology.LifecycleEventFactors
 import com.kylecorry.sol.units.Temperature
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -51,6 +52,28 @@ class MultiTriggerTest {
         assertEquals(1, trigger3.resetCount)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        // The temperature trigger is only met on the last day
+        "false, 17, 19",
+        // The temperature trigger is only met before the last day
+        "true, 19, 17",
+    )
+    fun accumulatesEveryDay(any: Boolean, high: Float, lastHigh: Float) {
+        val trigger = MultiTrigger(
+            TemperatureTrigger(Temperature.celsius(18f)),
+            // Each day has a low of 11 C, so it takes all 5 days to accumulate at least 21 degree days
+            CumulativeGrowingDegreeDaysTrigger(21f, baseTemperature = Temperature.celsius(10f)),
+            any = any
+        )
+
+        repeat(4) { day ->
+            trigger.isTriggered(factors(day, 11f, high))
+        }
+
+        assertTrue(trigger.isTriggered(factors(4, 11f, lastHigh)))
+    }
+
     private fun createTrigger(value: Boolean): LifecycleEventTrigger {
         return object : LifecycleEventTrigger {
             override fun isTriggered(factors: LifecycleEventFactors): Boolean = value
@@ -68,11 +91,11 @@ class MultiTriggerTest {
         }
     }
 
-    private fun factors(): LifecycleEventFactors {
+    private fun factors(day: Int = 0, low: Float = 0f, high: Float = 0f): LifecycleEventFactors {
         return LifecycleEventFactors(
             lengthOfDay = Duration.ofHours(12),
-            temperature = Range(Temperature.celsius(0f), Temperature.celsius(0f)),
-            date = LocalDate.now()
+            temperature = Range(Temperature.celsius(low), Temperature.celsius(high)),
+            date = LocalDate.of(2024, 5, 1).plusDays(day.toLong())
         )
     }
 }

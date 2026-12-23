@@ -60,7 +60,7 @@ object Ecology {
         }
 
         // Calculate from that day forward (reset every year)
-        currentDate = earliestDate
+        currentDate = startDate
         val gdd = mutableListOf<Pair<LocalDate, Float>>()
         val queue = dates.toMutableSet()
         var cumulative = 0f
@@ -137,19 +137,20 @@ object Ecology {
         activeEnd: String
     ): List<Range<LocalDate>> {
         val activePeriods = mutableListOf<Range<LocalDate>>()
-        var startDate: LocalDate = LocalDate.of(year, 1, 1)
-        var hasStartDate = false
+        // The year may begin during an active period, which is only known if the first event is an end
+        var startDate: LocalDate? = LocalDate.of(year, 1, 1)
+        var hasStartEvent = false
         for (event in events.filter { it.first.year == year }) {
             if (event.second.name == activeEnd) {
-                activePeriods.add(Range(startDate, event.first))
-                hasStartDate = false
+                startDate?.let { activePeriods.add(Range(it, event.first)) }
+                startDate = null
             } else if (event.second.name == activeStart) {
                 startDate = event.first
-                hasStartDate = true
+                hasStartEvent = true
             }
         }
 
-        if (hasStartDate) {
+        if (startDate != null && hasStartEvent) {
             activePeriods.add(Range(startDate, LocalDate.of(year, 12, 31)))
         }
 

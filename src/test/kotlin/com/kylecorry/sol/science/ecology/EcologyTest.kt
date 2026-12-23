@@ -192,6 +192,31 @@ class EcologyTest {
         assertEquals(result[0].second, result[1].second, 5.1f)
     }
 
+    @Test
+    fun cumulativeGDDIncludesDaysBeforeTheFirstRequestedDate() {
+        val february = LocalDate.of(2024, 2, 1)
+        val july = LocalDate.of(2024, 7, 1)
+        val temperatureProvider = { date: LocalDate ->
+            // Coldest on January 20, and above the base temperature from May
+            val (low, high) = when {
+                date.monthValue == 1 && date.dayOfMonth == 20 -> -15f to -5f
+                date.monthValue == 5 -> 10f to 20f
+                date.monthValue == 6 -> 15f to 25f
+                date.monthValue in 7..8 -> 17f to 27f
+                else -> 0f to 8f
+            }
+            Range(Temperature.celsius(low), Temperature.celsius(high))
+        }
+
+        val base = Temperature.celsius(10f)
+        val julyOnly = Ecology.getCumulativeGrowingDegreeDays(listOf(july), base, temperatureProvider)
+        val both = Ecology.getCumulativeGrowingDegreeDays(listOf(february, july), base, temperatureProvider)
+
+        // 31 days * 5 (May) + 30 days * 10 (June) + 12 (July 1) = 467
+        assertEquals(listOf(july to 467f), julyOnly)
+        assertEquals(listOf(february to 0f, july to 467f), both)
+    }
+
     // getLifecycleEventDates
     @Test
     fun getLifecycleEventDates() {
@@ -419,6 +444,28 @@ class EcologyTest {
         // Second period: Oct 1 to Dec 31 (start event with no end)
         assertEquals(LocalDate.of(2024, 10, 1), result[1].start)
         assertEquals(LocalDate.of(2024, 12, 31), result[1].end)
+    }
+
+    @Test
+    fun activePeriodsIgnoresRepeatedEndEvents() {
+        val trigger = CumulativeGrowingDegreeDaysTrigger(1f)
+        val events = listOf(
+            Pair(LocalDate.of(2024, 3, 10), LifecycleEvent("end", trigger)),
+            Pair(LocalDate.of(2024, 3, 25), LifecycleEvent("end", trigger)),
+            Pair(LocalDate.of(2024, 5, 1), LifecycleEvent("start", trigger)),
+            Pair(LocalDate.of(2024, 10, 1), LifecycleEvent("end", trigger)),
+            Pair(LocalDate.of(2024, 11, 1), LifecycleEvent("end", trigger))
+        )
+
+        val result = Ecology.getActivePeriodsForYear(2024, events, "start", "end")
+
+        assertEquals(
+            listOf(
+                Range(LocalDate.of(2024, 1, 1), LocalDate.of(2024, 3, 10)),
+                Range(LocalDate.of(2024, 5, 1), LocalDate.of(2024, 10, 1))
+            ),
+            result
+        )
     }
 
     private fun mockTemperatureProvider(date: LocalDate): Range<Temperature> {

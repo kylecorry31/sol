@@ -7,10 +7,12 @@ class MultiTrigger(
     private val any: Boolean = false
 ) : LifecycleEventTrigger {
     override fun isTriggered(factors: LifecycleEventFactors): Boolean {
+        // Triggers can accumulate, so all of them need to be evaluated
+        val results = triggers.map { it.isTriggered(factors) }
         return if (any) {
-            triggers.any { it.isTriggered(factors) }
+            results.any { it }
         } else {
-            triggers.all { it.isTriggered(factors) }
+            results.all { it }
         }
     }
 
