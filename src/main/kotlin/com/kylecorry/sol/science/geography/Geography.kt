@@ -489,15 +489,16 @@ object Geography {
             return null
         }
 
+        // Rounding can push the cosines past 1 when the references are on the same meridian
         val initialBearing = acos(
-            (sinDegrees(referenceB.latitude) - sinDegrees(referenceA.latitude) * cos(angularDist)) / (sin(
+            ((sinDegrees(referenceB.latitude) - sinDegrees(referenceA.latitude) * cos(angularDist)) / (sin(
                 angularDist
-            ) * cosDegrees(referenceA.latitude))
+            ) * cosDegrees(referenceA.latitude))).coerceIn(-1.0, 1.0)
         )
         val finalBearing = acos(
-            (sinDegrees(referenceA.latitude) - sinDegrees(referenceB.latitude) * cos(angularDist)) / (sin(
+            ((sinDegrees(referenceA.latitude) - sinDegrees(referenceB.latitude) * cos(angularDist)) / (sin(
                 angularDist
-            ) * cosDegrees(referenceB.latitude))
+            ) * cosDegrees(referenceB.latitude))).coerceIn(-1.0, 1.0)
         )
 
         val a1: Double

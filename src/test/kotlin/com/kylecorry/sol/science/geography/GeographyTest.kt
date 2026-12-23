@@ -148,14 +148,29 @@ class GeographyTest {
         assertEquals(null, result.biasDegrees)
     }
 
-    @Test
-    fun triangulateSelf() {
-        val pointA = Coordinate(40.0, 10.0)
-        val bearingA = Bearing.from(220f)
-        val pointB = Coordinate(40.5, 9.5)
-        val bearingB = Bearing.from(295f)
+    @ParameterizedTest
+    @CsvSource(
+        "40.0,10.0,220,40.5,9.5,295,40.229722,10.252778",
+        // Both reference points are on the same meridian
+        "40.0,-105.0,104.6,40.01,-105.0,68.6,40.004,-105.02",
+        "40.01,-105.0,284.6,40.0,-105.0,248.6,40.006,-104.98",
+    )
+    fun triangulateSelf(
+        latA: Double,
+        lonA: Double,
+        degA: Float,
+        latB: Double,
+        lonB: Double,
+        degB: Float,
+        latExpected: Double,
+        lonExpected: Double,
+    ) {
+        val pointA = Coordinate(latA, lonA)
+        val bearingA = Bearing.from(degA)
+        val pointB = Coordinate(latB, lonB)
+        val bearingB = Bearing.from(degB)
 
-        val expected = Coordinate(40.229722, 10.252778)
+        val expected = Coordinate(latExpected, lonExpected)
         val actual = Geography.triangulateSelf(pointA, bearingA, pointB, bearingB)
 
         assertThat(actual).isNotNull().isCloseTo(expected, 20f)
@@ -198,6 +213,8 @@ class GeographyTest {
         "41.94301,-71.78259,123.7,41.94433,-71.77705,222.4,41.94177,-71.78014",
         // Order of reference points doesn't matter
         "41.94177,-71.78014,228.9,41.94301,-71.78259,201.8,41.93875,-71.78488",
+        // Both reference points are on the same meridian
+        "40.0,-105.0,284.6,40.01,-105.0,248.6,40.004,-105.02",
         // Impossible to triangulate
         "41.94301,-71.78259,23.7,41.94433,-71.77705,222.4,,",
     )
