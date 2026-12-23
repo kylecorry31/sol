@@ -1,32 +1,31 @@
 package com.kylecorry.sol.math.geometry
 
+import com.kylecorry.sol.math.Range
 import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.math.algebra.Algebra
 import com.kylecorry.sol.math.algebra.LinearEquation
-import com.kylecorry.sol.math.algebra.QuadraticEquation
 import com.kylecorry.sol.math.arithmetic.Arithmetic
 import com.kylecorry.sol.math.arithmetic.Arithmetic.square
 import kotlin.math.absoluteValue
+import kotlin.math.sqrt
 
 internal object IntersectionMath {
 
-    fun getIntersection(line: Line, circle: Circle): Pair<Vector2, Vector2>? {
-        val centeredLine = Line(line.start - circle.center, line.end - circle.center)
-
-        val m = centeredLine.slope()
-        val yIntercept = centeredLine.intercept()
-        val a = (1 + square(m))
-        val b = 2 * yIntercept * m
-        val c = square(yIntercept) - square(circle.radius)
-        val solutions = Algebra.solve(QuadraticEquation(a, b, c)) ?: return null
-
-        val y1 = centeredLine.equation().evaluate(solutions.first)
-        val y2 = centeredLine.equation().evaluate(solutions.second)
-
-        val start = Vector2(solutions.first, y1) + circle.center
-        val end = Vector2(solutions.second, y2) + circle.center
-
-        return start to end
+    /**
+     * Get the intersection of the circle and the infinite line which passes through the line segment
+     * @return the distances from the start of the line segment (negative is before the start)
+     */
+    fun getIntersection(line: Line, circle: Circle): Range<Float>? {
+        val direction = (line.end - line.start).normalize()
+        val toCenter = circle.center - line.start
+        val distanceToClosest = toCenter.x * direction.x + toCenter.y * direction.y
+        val distanceFromCenter = cross(direction, toCenter)
+        val halfChordSquared = square(circle.radius) - square(distanceFromCenter)
+        if (halfChordSquared < 0) {
+            return null
+        }
+        val halfChord = sqrt(halfChordSquared)
+        return Range(distanceToClosest - halfChord, distanceToClosest + halfChord)
     }
 
     fun getIntersection(line1: Line, line2: Line): Vector2? {

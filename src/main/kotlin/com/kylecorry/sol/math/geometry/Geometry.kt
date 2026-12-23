@@ -22,65 +22,26 @@ object Geometry {
             return line
         }
 
-        // Vertical line
-        if (line.isVertical) {
-            return if (circle.contains(Vector2(line.start.x, circle.center.y))) {
-                val top = Vector2(
-                    line.start.x,
-                    sqrt(square(circle.radius) - square(line.start.x - circle.center.x)) + circle.center.y
-                )
-                val bottom = top.copy(y = 2 * circle.center.y - top.y)
-                val lineTop = line.top()
-                val lineBottom = line.bottom()
+        // Get the points in a consistent order: left to right, or top to bottom for vertical lines
+        val start = if (line.isVertical) line.top() else line.left()
+        val end = if (line.isVertical) line.bottom() else line.right()
+        val ordered = Line(start, end)
 
-                val start = if (contains(circle, lineTop)) {
-                    lineTop
-                } else {
-                    top
-                }
-
-                val end = if (contains(circle, lineBottom)) {
-                    lineBottom
-                } else {
-                    bottom
-                }
-
-                if (!contains(line, start) || !contains(line, end)) {
-                    return null
-                }
-
-                Line(start, end)
-            } else {
-                null
-            }
-        }
-
-        val intersection = IntersectionMath.getIntersection(line, circle) ?: return null
-        val intersectionLine = Line(intersection.first, intersection.second)
-
-        val left = intersectionLine.left()
-        val right = intersectionLine.right()
-
-        val lineLeft = line.left()
-        val lineRight = line.right()
-
-        val start = if (contains(circle, lineLeft)) {
-            lineLeft
-        } else {
-            left
-        }
-
-        val end = if (contains(circle, lineRight)) {
-            lineRight
-        } else {
-            right
-        }
-
-        if (!contains(line, start) || !contains(line, end)) {
+        val length = ordered.length()
+        if (Arithmetic.isZero(length)) {
             return null
         }
 
-        return Line(start, end)
+        val intersection = IntersectionMath.getIntersection(ordered, circle) ?: return null
+        if (intersection.start > length || intersection.end < 0f) {
+            return null
+        }
+
+        val direction = (end - start) * (1 / length)
+        return Line(
+            if (contains(circle, start)) start else start + direction * intersection.start,
+            if (contains(circle, end)) end else start + direction * intersection.end
+        )
     }
 
     fun getIntersection(line1: Line, line2: Line): Vector2? {

@@ -59,8 +59,6 @@ internal class GeometryTest {
         val line4 = Line(Vector2(1f, 0f), Vector2(2f, 2f))
         val line5 = Line(Vector2(4f, 0f), Vector2(4f, 6f))
 
-        // TODO: Add test where line is outside circle, but points to circle
-
         val circle1 = Circle(Vector2(0f, 0f), 1f)
         val circle2 = Circle(Vector2(4f, 3f), 2f)
 
@@ -83,6 +81,54 @@ internal class GeometryTest {
         assertEquals(Line(Vector2(1f, 0f), Vector2(1f, 0f)), intersection6!!, 0.00001f)
         assertEquals(Line(Vector2(4f, 5f), Vector2(4f, 1f)), intersection7!!, 0.00001f)
         assertNull(intersection4)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        // Through the center
+        "0, 0, 1000, 700, 500, 350, 100, 418.0768, 292.6538, 581.9232, 407.3462",
+        "1000, 700, 0, 0, 500, 350, 100, 418.0768, 292.6538, 581.9232, 407.3462",
+        // Off center
+        "3000, 1200, 3300, 1500, 3100, 1350, 60, 3090.7217, 1290.7217, 3159.2783, 1359.2783",
+        // Nearly vertical
+        "500, 0, 500.1, 1000, 500, 500, 100, 500.04, 400, 500.06, 600",
+        // Starts or ends in the circle
+        "500, 350, 1000, 700, 500, 350, 100, 500, 350, 581.9232, 407.3462",
+        "0, 0, 500, 350, 500, 350, 100, 418.0768, 292.6538, 500, 350",
+        // Points at the circle but stops before it, or starts after it
+        "0, 0, 400, 280, 500, 350, 100, , , , ",
+        "600, 420, 1000, 700, 500, 350, 100, , , , ",
+        "500, 0, 500, 390, 500, 500, 100, , , , ",
+        // Passes beside the circle
+        "0, 200, 1000, 900, 500, 350, 100, , , , ",
+        // A point outside the circle
+        "0, 0, 0, 0, 500, 350, 100, , , , ",
+    )
+    fun getIntersectionLineCircleAtLargeCoordinates(
+        x1: Float,
+        y1: Float,
+        x2: Float,
+        y2: Float,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        expectedX1: Float?,
+        expectedY1: Float?,
+        expectedX2: Float?,
+        expectedY2: Float?
+    ) {
+        val line = Line(Vector2(x1, y1), Vector2(x2, y2))
+        val circle = Circle(Vector2(cx, cy), radius)
+
+        val actual = Geometry.getIntersection(line, circle)
+
+        if (expectedX1 == null || expectedY1 == null || expectedX2 == null || expectedY2 == null) {
+            assertNull(actual)
+        } else {
+            val expected = Line(Vector2(expectedX1, expectedY1), Vector2(expectedX2, expectedY2))
+            assertEquals(expected, actual!!, 0.001f)
+        }
+        assertEquals(expectedX1 != null, Geometry.intersects(line, circle))
     }
 
     @Test
