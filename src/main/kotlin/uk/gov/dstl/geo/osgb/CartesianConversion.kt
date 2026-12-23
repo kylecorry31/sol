@@ -19,6 +19,7 @@ package uk.gov.dstl.geo.osgb
 
 import kotlin.math.abs
 import kotlin.math.atan
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
@@ -69,7 +70,7 @@ object CartesianConversion {
 
         val e2 = (a.pow(2) - b.pow(2)) / a.pow(2)
 
-        val lon = atan(y / x)
+        val lon = atan2(y, x)
 
         val p = sqrt(x.pow(2) + y.pow(2))
         var lat = atan(z / p * (1 - e2))

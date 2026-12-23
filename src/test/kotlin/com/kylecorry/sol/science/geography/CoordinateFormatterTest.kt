@@ -202,7 +202,8 @@ class CoordinateFormatterTest {
                 Arguments.of("TQ 22069 82537", Coordinate(51.5285582, -0.241681)),
                 // The easting rounds up to the next grid square
                 Arguments.of("TR 00000 50000", Coordinate(51.214167, 0.862225)),
-                Arguments.of("?", Coordinate(42.1948, -71.6295))
+                Arguments.of("?", Coordinate(42.1948, -71.6295)),
+                Arguments.of("?", Coordinate(52.0, -178.0))
             )
         }
 
