@@ -73,7 +73,8 @@ internal class AstronomicalArgument private constructor(epochSeconds: Double) {
             TideConstituent.J1 to c(1, 2, 0, -1, 0, 1),
             TideConstituent.MM to c(0, 1, 0, -1, 0, 0),
             TideConstituent.SSA to c(0, 0, 2, 0, 0, 0),
-            TideConstituent.SA to c(0, 0, 1, 0, -1, 0),
+            // Published phases of SA, which is mostly seasonal weather, do not include the solar perigee
+            TideConstituent.SA to c(0, 0, 1, 0, 0, 0),
             TideConstituent.MSF to c(0, 2, -2, 0, 0, 0),
             TideConstituent.MF to c(0, 2, 0, 0, 0, 0),
             TideConstituent.RHO to c(1, -2, 2, -1, 0, -1),

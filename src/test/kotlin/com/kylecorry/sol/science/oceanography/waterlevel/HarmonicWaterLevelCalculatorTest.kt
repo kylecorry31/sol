@@ -4,6 +4,8 @@ import com.kylecorry.sol.science.oceanography.TidalHarmonic
 import com.kylecorry.sol.science.oceanography.TideConstituent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -54,6 +56,27 @@ internal class HarmonicWaterLevelCalculatorTest {
                 ZonedDateTime.of(date, LocalTime.of(22, 0), zone)
             ), 1.13f, delta
         )
+    }
+
+    // Expected heights are the monthly means of NOAA's hourly predictions for Charleston, SC (8665530) above mean sea level
+    @ParameterizedTest
+    @CsvSource(
+        "2026-01-16T12:00:00Z, -0.128",
+        "2026-03-16T12:00:00Z, -0.066",
+        "2026-06-16T00:00:00Z, -0.034",
+        "2026-08-16T12:00:00Z, 0.053",
+        "2026-10-16T12:00:00Z, 0.159",
+        "2026-12-16T12:00:00Z, -0.04",
+    )
+    fun calculatesSeasonalSeaLevel(time: String, expected: Float) {
+        val calculator = HarmonicWaterLevelCalculator(
+            listOf(
+                TidalHarmonic(TideConstituent.SA, 0.101f, 173.2f),
+                TidalHarmonic(TideConstituent.SSA, 0.076f, 49.2f)
+            )
+        )
+
+        assertEquals(expected, calculator.calculate(ZonedDateTime.parse(time)), 0.01f)
     }
 
     // Expected heights are from pyTMD for unit amplitude constituents with zero phase
