@@ -305,6 +305,10 @@ class InterpolationTest {
                 Arguments.of(-1.0, 0.0, 1.0, true, 0.0),
                 Arguments.of(0.5, 0.0, 1.0, true, 0.5),
                 Arguments.of(2.0, 0.0, 1.0, true, 1.0),
+                // Descending (ex. fading out an alpha channel)
+                Arguments.of(0.5, 255.0, 0.0, true, 127.5),
+                Arguments.of(-0.5, 255.0, 0.0, true, 255.0),
+                Arguments.of(1.5, 255.0, 0.0, true, 0.0),
             )
         }
 
@@ -323,6 +327,9 @@ class InterpolationTest {
                 Arguments.of(-1.0, 0.0, 1.0, 2.0, 4.0, true, 2.0),
                 Arguments.of(0.5, 0.0, 1.0, 2.0, 4.0, true, 3.0),
                 Arguments.of(2.0, 0.0, 1.0, 2.0, 4.0, true, 4.0),
+                Arguments.of(15.0, 10.0, 20.0, 255.0, 0.0, true, 127.5),
+                Arguments.of(5.0, 10.0, 20.0, 255.0, 0.0, true, 255.0),
+                Arguments.of(25.0, 10.0, 20.0, 255.0, 0.0, true, 0.0),
             )
         }
     }

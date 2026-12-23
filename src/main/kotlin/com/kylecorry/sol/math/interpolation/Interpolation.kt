@@ -6,6 +6,8 @@ import com.kylecorry.sol.shared.Executor
 import com.kylecorry.sol.shared.SequentialExecutor
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 
 object Interpolation {
 
@@ -230,7 +232,7 @@ object Interpolation {
         val value = start + (end - start) * percent
 
         return if (shouldClamp) {
-            Arithmetic.clamp(value, start, end)
+            Arithmetic.clamp(value, min(start, end), max(start, end))
         } else {
             value
         }
@@ -240,7 +242,7 @@ object Interpolation {
         val value = start + (end - start) * percent
 
         return if (shouldClamp) {
-            Arithmetic.clamp(value, start, end)
+            Arithmetic.clamp(value, min(start, end), max(start, end))
         } else {
             value
         }
