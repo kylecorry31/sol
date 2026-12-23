@@ -255,8 +255,8 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
             )
 
             transitDayFraction = wrap(transitDayFraction + transitDayFractionAdjustment, 0.0, 1.0)
-            riseDayFraction = wrap(riseDayFraction + riseDayFractionAdjustment, 0.0, 1.0)
-            setDayFraction = wrap(setDayFraction + setDayFractionAdjustment, 0.0, 1.0)
+            riseDayFraction += riseDayFractionAdjustment
+            setDayFraction += setDayFractionAdjustment
 
             if (
                 abs(transitDayFractionAdjustment) < DONE_THRESHOLD &&
@@ -278,7 +278,6 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
         apparentSiderealDegrees: Double,
         dayFraction: Double
     ): GreenwichSiderealTime {
-        require(dayFraction in 0.0..1.0) { "Day fraction must be between 0 and 1" }
         val siderealDegreesAtTime =
             Trigonometry.normalizeAngle(apparentSiderealDegrees + 360.985647 * dayFraction)
         val siderealHoursAtTime = siderealDegreesAtTime / 15
@@ -435,18 +434,12 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
     private fun normalizeRightAscensions(
         rightAscensions: Triple<Double, Double, Double>
     ): Triple<Double, Double, Double> {
-        val ra1 = rightAscensions.first
-        val ra2 = if (rightAscensions.second < ra1) {
-            rightAscensions.second + 360
-        } else {
-            rightAscensions.second
-        }
-        val ra3 = if (rightAscensions.third < ra2) {
-            rightAscensions.third + 360
-        } else {
-            rightAscensions.third
-        }
-        return Triple(ra1, ra2, ra3)
+        val (previous, current, next) = rightAscensions
+        return Triple(
+            current + Trigonometry.deltaAngle(current, previous),
+            current,
+            current + Trigonometry.deltaAngle(current, next)
+        )
     }
 
     companion object {

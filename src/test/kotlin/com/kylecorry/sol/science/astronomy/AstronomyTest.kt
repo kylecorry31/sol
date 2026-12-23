@@ -362,6 +362,23 @@ class AstronomyTest {
     @Test
     fun getMoonEvents() {
         val cases = listOf(
+            // Swiss Ephemeris 2.10.3 places the missing events after midnight UTC.
+            RiseSetTransitTestInput(
+                LocalDate.of(2027, 1, 15),
+                LocalTime.of(10, 48),
+                LocalTime.of(17, 41),
+                null,
+                Coordinate(40.0, 0.0),
+                "UTC"
+            ),
+            RiseSetTransitTestInput(
+                LocalDate.of(2027, 1, 28),
+                null,
+                LocalTime.of(4, 50),
+                LocalTime.of(10, 9),
+                Coordinate(40.0, 0.0),
+                "UTC"
+            ),
             RiseSetTransitTestInput(
                 LocalDate.of(2020, Month.SEPTEMBER, 12),
                 LocalTime.of(0, 46),
@@ -449,6 +466,7 @@ class AstronomyTest {
         "40.7128, -74.0060, 2020-09-13T09:00:00-04, 2020-09-13T17:10:00-04",
         "40.7128, -74.0060, 2020-09-13T20:00:00-04, 2020-09-14T17:53:00-04",
         "76.7667, -18.6667, 2020-09-08T12:00:00-01, ",
+        "40.0, 0.0, 2027-01-15T00:00Z, 2027-01-16T00:47Z",
     )
     fun getNextMoonset(latitude: Double, longitude: Double, time: String, moonset: String?) {
         val actual = Astronomy.getNextMoonset(
@@ -467,6 +485,7 @@ class AstronomyTest {
         "40.7128, -74.0060, 2020-09-13T00:00:00-04, 2020-09-13T01:45:00-04",
         "40.7128, -74.0060, 2020-09-13T02:00:00-04, 2020-09-14T02:51:00-04",
         "76.7667, -18.6667, 2020-09-08T12:00:00-01, ",
+        "40.0, 0.0, 2027-01-28T00:00Z, 2027-01-29T00:29Z",
     )
     fun getNextMoonrise(latitude: Double, longitude: Double, time: String, moonrise: String?) {
         val actual = Astronomy.getNextMoonrise(
@@ -570,6 +589,16 @@ class AstronomyTest {
             assertEquals(visualMagnitude, actual.visualMagnitude!!, 0.75f)
         }
         assertEquals(distance, actual.distance!!.value / 149597871, 0.01f)
+    }
+
+    // Swiss Ephemeris 2.10.3, geometric horizon during retrograde motion.
+    @Test
+    fun retrogradeJupiter() {
+        val date = ZonedDateTime.parse("2027-02-01T00:00Z")
+        val events = Astronomy.getPlanetEvents(Planet.Jupiter, date, Coordinate(40.0, 0.0))
+        assertDate(date.plusMinutes(60), events.transit, Duration.ofMinutes(5))
+        assertDate(date.plusMinutes(470), events.set, Duration.ofMinutes(5))
+        assertDate(date.plusMinutes(1086), events.rise, Duration.ofMinutes(5))
     }
 
     @ParameterizedTest
