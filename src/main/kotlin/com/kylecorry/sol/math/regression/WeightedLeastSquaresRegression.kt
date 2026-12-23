@@ -1,10 +1,8 @@
 package com.kylecorry.sol.math.regression
 
 import com.kylecorry.sol.math.algebra.Matrix
-import com.kylecorry.sol.math.algebra.appendColumn
 import com.kylecorry.sol.math.algebra.dot
 import com.kylecorry.sol.math.algebra.inverse
-import com.kylecorry.sol.math.algebra.transpose
 
 class WeightedLeastSquaresRegression(
     private val input: List<List<Float>>,
@@ -22,17 +20,24 @@ class WeightedLeastSquaresRegression(
     }
 
     private fun fit(): Matrix {
-        if (input.size <= 1) {
+        val totalWeight = weights.sumOf { it.toDouble() }
+        if (input.size <= 1 || totalWeight == 0.0) {
             return Matrix.column(values = FloatArray(inputs + 1))
         }
 
-        val w = Matrix.diagonal(values = weights.toFloatArray())
-        val x = Matrix.create(input.size, inputs) { r, c ->
-            input[r][c]
-        }.appendColumn(1f)
-        val y = Matrix.column(values = output.toFloatArray())
-        val xtw = x.transpose().dot(w)
-        return xtw.dot(x).inverse().dot(xtw.dot(y))
+        // Center the values to avoid a loss of precision when they are far from 0
+        val inputMeans = DoubleArray(inputs) { c ->
+            input.indices.sumOf { r -> weights[r] * input[r][c].toDouble() } / totalWeight
+        }
+        val outputMean = output.indices.sumOf { r -> weights[r] * output[r].toDouble() } / totalWeight
+
+        val x = Matrix.create(input.size, inputs) { r, c -> (input[r][c] - inputMeans[c]).toFloat() }
+        val y = Matrix.create(output.size, 1) { r, _ -> (output[r] - outputMean).toFloat() }
+        val xtw = Matrix.create(inputs, input.size) { r, c -> x[c, r] * weights[c] }
+        val slopes = xtw.dot(x).inverse().dot(xtw.dot(y)).getColumn(0)
+        val intercept = outputMean - slopes.indices.sumOf { slopes[it] * inputMeans[it] }
+
+        return Matrix.column(values = slopes + intercept.toFloat())
     }
 
 }
