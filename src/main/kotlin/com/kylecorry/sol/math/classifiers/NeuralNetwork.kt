@@ -127,18 +127,18 @@ class NeuralNetwork(
                     listOf(inputRow.transpose()) + layers.map { it.output.transpose() }
                         .take(layers.size - 1)
 
-                var previousDelta: Matrix = Matrix.zeros(0, 0)
+                var error = predicted.subtract(outputRow)
                 for (l in layers.indices.reversed()) {
-                    previousDelta = if (l == layers.lastIndex) {
-                        outputRow.subtract(predicted)
-                    } else {
-                        layers[l + 1].weights.transpose().dot(previousDelta)
-                    }.multiply(-1f).multiply(layers[l].derivative(layers[l].input))
-                    val change = previousDelta.dot(previousLayerOutputs[l])
+                    val delta = error.multiply(layers[l].derivative(layers[l].input))
+                    if (l > 0) {
+                        // This needs to use the weights before they are updated
+                        error = layers[l].weights.transpose().dot(delta)
+                    }
+                    val change = delta.dot(previousLayerOutputs[l])
                         .add(layers[l].weights.multiply(regularization))
                     layers[l].weights =
                         layers[l].weights.subtract(change.multiply(learningRate / samples))
-                    val db = previousDelta.dot(ones).multiply(learningRate / samples)
+                    val db = delta.dot(ones).multiply(learningRate / samples)
                     layers[l].bias = layers[l].bias.subtract(db)
                 }
 

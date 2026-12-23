@@ -2,6 +2,7 @@ package com.kylecorry.sol.math.classifiers
 
 import com.kylecorry.sol.math.algebra.Matrix
 import com.kylecorry.sol.math.statistics.Statistics
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -60,6 +61,39 @@ internal class NeuralNetworkTest {
         val dumped = network.dump()
 
         assertEquals(weights, dumped.joinToString("\n\n") { it.format() })
+    }
+
+    @Test
+    fun fitUpdatesAllLayers() {
+        val network = NeuralNetwork(
+            listOf(
+                NeuralNetwork.Layer.sigmoid(2, 2),
+                NeuralNetwork.Layer.sigmoid(2, 2)
+            )
+        )
+        network.load(
+            listOf(
+                NeuralNetwork.LayerWeights.parse("0.15,0.2,0.35\n0.25,0.3,0.35"),
+                NeuralNetwork.LayerWeights.parse("0.4,0.45,0.6\n0.5,0.55,0.6")
+            )
+        )
+
+        network.fit(
+            listOf(Matrix.row(0.05f, 0.1f)),
+            listOf(Matrix.row(0.01f, 0.99f)),
+            epochs = 1,
+            learningRate = 0.5f
+        )
+
+        // Weights are from https://mattmazur.com/2015/03/17/a-step-by-step-backpropagation-example/
+        // The example doesn't update the biases, so those are from the numerical gradient of the error
+        val (hidden, output) = network.dump()
+        assertArrayEquals(floatArrayOf(0.14978072f, 0.19956143f), hidden.weights.getRow(0), 0.000001f)
+        assertArrayEquals(floatArrayOf(0.24975114f, 0.29950229f), hidden.weights.getRow(1), 0.000001f)
+        assertArrayEquals(floatArrayOf(0.34561432f, 0.34502287f), hidden.bias.getColumn(0), 0.000001f)
+        assertArrayEquals(floatArrayOf(0.35891648f, 0.40866619f), output.weights.getRow(0), 0.000001f)
+        assertArrayEquals(floatArrayOf(0.51130127f, 0.56137012f), output.weights.getRow(1), 0.000001f)
+        assertArrayEquals(floatArrayOf(0.53075072f, 0.61904912f), output.bias.getColumn(0), 0.000001f)
     }
 
     @Test
