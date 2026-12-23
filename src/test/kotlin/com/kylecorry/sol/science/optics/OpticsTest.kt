@@ -155,4 +155,37 @@ class OpticsTest {
         assertEquals(lux, actualLux, 0.1f)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        // No distortion
+        "600, 600, 500, 500, 0, 0, 0, 0, 600, 600",
+        // The optical center doesn't move
+        "500, 400, 500, 400, -2e-7, 0, 0, 0, 500, 400",
+        // Radial: r^2 = 250000, so the offset of (400, 300) is scaled by 1 - 0.05
+        "900, 700, 500, 400, -2e-7, 0, 0, 0, 880, 685",
+        // Radial and tangential
+        "900, 700, 500, 400, -2e-7, 1e-13, 1e-6, -2e-6, 882.59, 686.255",
+    )
+    fun brownConradyDistortionCorrection(
+        x: Float,
+        y: Float,
+        cx: Float,
+        cy: Float,
+        k1: Float,
+        k2: Float,
+        p1: Float,
+        p2: Float,
+        expectedX: Float,
+        expectedY: Float
+    ) {
+        val actual = Optics.brownConradyDistortionCorrection(
+            Vector2(x, y),
+            Vector2(cx, cy),
+            listOf(k1, k2),
+            listOf(p1, p2)
+        )
+        assertEquals(expectedX, actual.x, 0.001f)
+        assertEquals(expectedY, actual.y, 0.001f)
+    }
+
 }

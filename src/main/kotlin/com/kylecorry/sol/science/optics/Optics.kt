@@ -161,7 +161,7 @@ object Optics {
 
         val rSquared = normalizedX * normalizedX + normalizedY * normalizedY
 
-        var radialDistortion = 1f
+        var radialDistortion = 0f
 
         for (i in radialDistortionCoefficients.indices) {
             radialDistortion += radialDistortionCoefficients[i] * power(rSquared, i + 1)
