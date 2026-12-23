@@ -53,16 +53,15 @@ class DerivativePredictor(
             })
         }
 
+        // The solver includes the start (the last sample) and excludes the end
         val solution = solver.solve(
-            Range(lastX, lastX + n * actualStep),
+            Range(lastX, lastX + (n + 1) * actualStep),
             actualStep,
             y0,
             odeSystem
         )
 
-        return solution.mapIndexed { index, state ->
-            Vector2(state.first, state.second[0])
-        }
+        return solution.drop(1).take(n).map { (x, state) -> Vector2(x, state[0]) }
     }
 
     class DerivativePredictorConfig(
