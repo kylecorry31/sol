@@ -31,13 +31,7 @@ internal object AboveHorizonFacade {
         val nextRise = getClosestFutureTime(time, rises)
         val nextSet = getClosestFutureTime(time, sets)
 
-        val isUp = when {
-            lastRise != null -> lastSet == null || lastRise > lastSet
-            lastSet != null -> false
-            nextSet != null -> nextRise == null || nextSet < nextRise
-            nextRise != null -> false
-            else -> isUpPredicate(location, time)
-        }
+        val isUp = isUp(lastRise, lastSet, nextRise, nextSet) ?: isUpPredicate(location, time)
         if (isUp) {
             return Range(lastRise ?: time.atStartOfDay(), nextSet ?: time.atEndOfDay())
         }
@@ -51,5 +45,23 @@ internal object AboveHorizonFacade {
         }
 
         return Range(nextRise, nextSet ?: time.atEndOfDay())
+    }
+
+    /**
+     * Determines if the body is up from the order of its events, or null if there are no events
+     */
+    private fun isUp(
+        lastRise: ZonedDateTime?,
+        lastSet: ZonedDateTime?,
+        nextRise: ZonedDateTime?,
+        nextSet: ZonedDateTime?
+    ): Boolean? {
+        return when {
+            lastRise != null -> lastSet == null || lastRise > lastSet
+            lastSet != null -> false
+            nextSet != null -> nextRise == null || nextSet < nextRise
+            nextRise != null -> false
+            else -> null
+        }
     }
 }
