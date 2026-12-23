@@ -200,6 +200,8 @@ class CoordinateFormatterTest {
                 Arguments.of("ST 49851 22534", Coordinate(51.0, -2.716038)),
                 Arguments.of("SK 87290 68571", Coordinate(53.2070530000, -0.6945160000)),
                 Arguments.of("TQ 22069 82537", Coordinate(51.5285582, -0.241681)),
+                // The easting rounds up to the next grid square
+                Arguments.of("TR 00000 50000", Coordinate(51.214167, 0.862225)),
                 Arguments.of("?", Coordinate(42.1948, -71.6295))
             )
         }
@@ -294,6 +296,10 @@ class CoordinateFormatterTest {
                 Arguments.of("TG 51409 13177", Coordinate(52.657977, 1.716038)),
                 Arguments.of("OR 96706 50582", Coordinate(55.657977, 2.716029)),
                 Arguments.of("ST 49851 22534", Coordinate(51.0, -2.716038)),
+                Arguments.of("TQ 00000 50000", Coordinate(51.24042, -0.56884)),
+                Arguments.of("TQ 00 50", Coordinate(51.24042, -0.56884)),
+                Arguments.of("TQ0000050000", Coordinate(51.24042, -0.56884)),
+                Arguments.of("TQ 02568 51249", Coordinate(51.251193, -0.531705)),
                 Arguments.of("651409,313177", Coordinate(52.657977, 1.716038)),
                 Arguments.of("696706,650582", Coordinate(55.657977, 2.716029)),
                 Arguments.of("487289,368568", Coordinate(53.2070530000, -0.6945160000)),

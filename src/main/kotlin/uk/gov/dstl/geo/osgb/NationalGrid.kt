@@ -20,6 +20,7 @@ package uk.gov.dstl.geo.osgb
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.round
 
 /** Convert National grid (TM 123412 23434) to OSGB Northing and Easting. */
 object NationalGrid {
@@ -255,21 +256,10 @@ object NationalGrid {
     }
 
     private fun parseDoubleWithCoordPrecision(s: String): Double? {
-        var precedingZeroes = 0
-        var t = s
-        while (t.startsWith("0")) {
-            precedingZeroes++
-            t = t.substring(1)
-        }
-
-        val c: Double = try {
-            t.toDouble()
-        } catch (nfe: NumberFormatException) {
-            return null
-        }
-
+        val c = s.toDoubleOrNull() ?: return null
+        val precedingZeroes = s.takeWhile { it == '0' }.length
         val multiplier = 10.0.pow(4 - precedingZeroes - floor(log10(c)))
-        return c * multiplier
+        return if (c == 0.0) 0.0 else c * multiplier
     }
 
     /**
@@ -281,9 +271,11 @@ object NationalGrid {
      * @return optional empty if the ne has no representation
      */
     fun toNationalGrid(en: DoubleArray): String? {
+        // Round first, since rounding up can move it to the next grid square
+        val rounded = doubleArrayOf(round(en[0]), round(en[1]))
         for (gs in GRID_SQUARES.values) {
-            if (gs.inside(en)) {
-                val offset = gs.offsetEastingNorthing(en)
+            if (gs.inside(rounded)) {
+                val offset = gs.offsetEastingNorthing(rounded)
                 return String.format("%s %05.0f %05.0f", gs.reference, offset[0], offset[1])
             }
         }
