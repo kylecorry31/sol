@@ -613,6 +613,8 @@ class AstronomyTest {
         "40.7128, -74.0060, 2023-12-14T00:00:00-05, Geminids, 2023-12-14T01:00:00-05",
         "40.7128, -74.0060, 2023-12-22T00:00:00-05, Ursids, 2023-12-22T05:00:00-05",
         "40.7128, -74.0060, 2023-01-01T00:00:00-05, , ",
+        // Continuous astronomical twilight during the Delta Aquariids.
+        "58.0, 0.0, 2024-07-30T00:00Z, , ",
     )
     fun getMeteorShower(
         latitude: Double,
@@ -748,10 +750,15 @@ class AstronomyTest {
     fun getDaylightLength(
         date: ZonedDateTime,
         @ConvertWith(CoordinateLongConverter::class) location: Coordinate,
-        expected: Duration
+        expected: Duration,
+        mode: SunTimesMode
     ) {
-        val length = Astronomy.getDaylightLength(date, location)
-        assertDuration(expected, length, Duration.ofMinutes(1))
+        val length = Astronomy.getDaylightLength(date, location, mode)
+        if (expected == Duration.ZERO || expected == Duration.ofDays(1)) {
+            assertEquals(expected, length)
+        } else {
+            assertDuration(expected, length, Duration.ofMinutes(1))
+        }
     }
 
     @ParameterizedTest
@@ -767,6 +774,8 @@ class AstronomyTest {
         "76.7667, -18.6667, 2020-06-04T12:00:00Z, 2020-06-04T00:00:00Z, 2020-06-04T23:59:59Z",
         // Sun never rises
         "76.7667, -18.6667, 2020-11-01T12:00:00Z, ,",
+        "40.71, -74.0, 2020-09-12T06:35-04, 2020-09-12T06:34-04, 2020-09-12T19:09-04",
+        "40.71, -74.0, 2020-09-12T19:06-04, 2020-09-12T06:34-04, 2020-09-12T19:09-04",
     )
     fun getSunAboveHorizonTimes(
         latitude: Double,
@@ -1414,50 +1423,59 @@ class AstronomyTest {
             val ny = Coordinate(40.7128, -74.0060)
             val zoneNy = ZoneId.of("America/New_York")
             val greenland = Coordinate(76.7667, -18.6667)
+            val solstice = ZonedDateTime.parse("2024-06-21T00:00Z")
+            val reykjavik = Coordinate(64.15, -21.94)
             val zoneGreenland = ZoneId.of("America/Danmarkshavn")
             return Stream.of(
+                // Swiss Ephemeris gives a daily minimum of -0.786° and a daily maximum of -0.842°, respectively.
+                Arguments.of(ZonedDateTime.parse("2024-06-28T00:00Z"), Coordinate(66.0, 15.0), duration(24), SunTimesMode.Actual),
+                Arguments.of(ZonedDateTime.parse("2024-01-03T00:00Z"), Coordinate(68.0, 0.0), duration(0), SunTimesMode.Actual),
+                // Reykjavik's minimum solar altitude is -2.41°.
+                Arguments.of(solstice, reykjavik, duration(24), SunTimesMode.Civil),
+                Arguments.of(solstice, reykjavik, duration(24), SunTimesMode.Nautical),
+                Arguments.of(solstice, reykjavik, duration(24), SunTimesMode.Astronomical),
                 Arguments.of(
                     ZonedDateTime.of(LocalDate.of(2021, 4, 3), LocalTime.MIN, zoneNy),
                     ny,
-                    duration(12, 47)
+                    duration(12, 47), SunTimesMode.Actual
                 ),
                 Arguments.of(
                     ZonedDateTime.of(LocalDate.of(2021, 3, 13), LocalTime.MIN, zoneNy),
                     ny,
-                    duration(11, 50)
+                    duration(11, 50), SunTimesMode.Actual
                 ),
                 Arguments.of(
                     ZonedDateTime.of(LocalDate.of(2021, 3, 14), LocalTime.MIN, zoneNy),
                     ny,
-                    duration(11, 53)
+                    duration(11, 53), SunTimesMode.Actual
                 ),
                 Arguments.of(
                     ZonedDateTime.of(
                         LocalDate.of(2021, 1, 10),
                         LocalTime.MIN,
                         zoneGreenland
-                    ), greenland, duration(0)
+                    ), greenland, duration(0), SunTimesMode.Actual
                 ),
                 Arguments.of(
                     ZonedDateTime.of(
                         LocalDate.of(2021, 2, 17),
                         LocalTime.MIN,
                         zoneGreenland
-                    ), greenland, duration(4, 38)
+                    ), greenland, duration(4, 38), SunTimesMode.Actual
                 ),
                 Arguments.of(
                     ZonedDateTime.of(
                         LocalDate.of(2021, 4, 22),
                         LocalTime.MIN,
                         zoneGreenland
-                    ), greenland, duration(22, 42)
+                    ), greenland, duration(22, 42), SunTimesMode.Actual
                 ),
                 Arguments.of(
                     ZonedDateTime.of(
                         LocalDate.of(2021, 5, 22),
                         LocalTime.MIN,
                         zoneGreenland
-                    ), greenland, duration(24)
+                    ), greenland, duration(24), SunTimesMode.Actual
                 ),
             )
         }

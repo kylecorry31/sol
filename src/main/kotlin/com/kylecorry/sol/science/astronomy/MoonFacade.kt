@@ -15,6 +15,7 @@ import java.time.Duration
 import java.time.ZonedDateTime
 
 internal object MoonFacade {
+    private const val STANDARD_ALTITUDE = 0.125
     private val moon = Moon()
     private val riseSetTransitCalculator = RobustRiseSetTransitTimeCalculator()
 
@@ -28,7 +29,7 @@ internal object MoonFacade {
             moon,
             date,
             location,
-            0.125,
+            STANDARD_ALTITUDE,
             withRefraction,
             withParallax
         )
@@ -160,7 +161,7 @@ internal object MoonFacade {
             location,
             time,
             nextRiseOffset,
-            { loc, t -> isMoonUp(t, loc, withRefraction, withParallax) },
+            { loc, t -> getMoonPosition(t, loc, withRefraction, withParallax).altitude > STANDARD_ALTITUDE },
             { loc, t -> getMoonEvents(t, loc, withRefraction, withParallax) }
         )
     }

@@ -35,18 +35,11 @@ internal object SunFacade {
         withParallax: Boolean = false
     ): RiseSetTransitTimes {
 
-        val altitude = when (mode) {
-            SunTimesMode.Actual -> -0.8333
-            SunTimesMode.Civil -> -6.0
-            SunTimesMode.Nautical -> -12.0
-            SunTimesMode.Astronomical -> -18.0
-        }
-
         return riseSetTransitCalculator.calculate(
             sun,
             date,
             location,
-            altitude,
+            mode.altitude,
             withRefraction,
             withParallax
         )
@@ -134,25 +127,19 @@ internal object SunFacade {
         withParallax: Boolean = false
     ): Duration {
         val startOfDay = date.atStartOfDay()
-        val sunrise =
-            getNextSunrise(startOfDay, location, sunTimesMode, withRefraction, withParallax)
-        val sunset = getNextSunset(startOfDay, location, sunTimesMode, withRefraction, withParallax)
+        val (sunrise, _, sunset) = getSunEvents(date, location, sunTimesMode, withRefraction, withParallax)
 
         if (sunrise != null && sunset != null && sunset > sunrise) {
             // Rise in morning, set at night
             return Duration.between(sunrise, sunset)
         } else if (sunrise == null && sunset == null) {
             // Sun doesn't rise or set
-            return if (isSunUp(
-                    startOfDay,
-                    location,
-                    withRefraction,
-                    withParallax
-                )
-            ) Duration.between(
-                startOfDay,
-                startOfDay.plusDays(1)
-            ) else Duration.ZERO
+            val position = getSunPosition(startOfDay, location, withRefraction, withParallax)
+            return if (position.altitude > sunTimesMode.altitude) {
+                Duration.between(startOfDay, startOfDay.plusDays(1))
+            } else {
+                Duration.ZERO
+            }
         } else if (sunrise != null && sunset == null) {
             // Sun rises but doesn't set
             return Duration.between(sunrise, startOfDay.plusDays(1))
@@ -228,7 +215,7 @@ internal object SunFacade {
             location,
             time,
             nextRiseOffset,
-            { loc, t -> isSunUp(t, loc, withRefraction, withParallax) },
+            { loc, t -> getSunPosition(t, loc, withRefraction, withParallax).altitude > mode.altitude },
             { loc, t -> getSunEvents(t, loc, mode, withRefraction, withParallax) }
         )
     }
@@ -249,7 +236,7 @@ internal object SunFacade {
         val willNotRise = today.rise == null || tomorrow.rise == null
 
         if (didNotSet || willNotRise) {
-            return if (!isSunUp(time, location) && today.rise == null) {
+            return if (today.rise == null && getSunPosition(time, location).altitude <= sunTimesMode.altitude) {
                 // Sun does not set
                 Range(time.atStartOfDay(), time.atEndOfDay())
             } else {
