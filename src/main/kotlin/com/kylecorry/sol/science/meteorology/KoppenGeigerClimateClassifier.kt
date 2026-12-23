@@ -64,14 +64,6 @@ internal object KoppenGeigerClimateClassifier {
     private fun getContinentalClassification(
         factors: ClimateFactors
     ): KoppenGeigerClimateClassification {
-        val seasonalPrecipitationPattern = when {
-            factors.precipitationSummerMin < 40 &&
-                factors.precipitationSummerMin < factors.precipitationWinterMax / 3 ->
-                KoppenGeigerSeasonalPrecipitationPattern.DrySummer
-            factors.precipitationWinterMin < factors.precipitationSummerMax / 10 ->
-                KoppenGeigerSeasonalPrecipitationPattern.DryWinter
-            else -> KoppenGeigerSeasonalPrecipitationPattern.NoDrySeason
-        }
         val temperaturePattern = when {
             factors.temperatureMax >= 22f -> KoppenGeigerTemperaturePattern.HotSummer
             factors.temperatureCountOver10 >= 4 -> KoppenGeigerTemperaturePattern.WarmSummer
@@ -80,14 +72,12 @@ internal object KoppenGeigerClimateClassifier {
         }
         return KoppenGeigerClimateClassification(
             KoppenGeigerClimateGroup.Continental,
-            seasonalPrecipitationPattern,
+            getDrySeasonPattern(factors),
             temperaturePattern
         )
     }
 
-    private fun getTemperateClassification(
-        factors: ClimateFactors
-    ): KoppenGeigerClimateClassification {
+    private fun getDrySeasonPattern(factors: ClimateFactors): KoppenGeigerSeasonalPrecipitationPattern {
         var hasDrySummer =
             factors.precipitationSummerMin < 40 && factors.precipitationSummerMin < factors.precipitationWinterMax / 3
         var hasDryWinter = factors.precipitationWinterMin < factors.precipitationSummerMax / 10
@@ -97,11 +87,16 @@ internal object KoppenGeigerClimateClassifier {
             hasDryWinter = !hasDrySummer
         }
 
-        val seasonalPrecipitationPattern = when {
+        return when {
             hasDrySummer -> KoppenGeigerSeasonalPrecipitationPattern.DrySummer
             hasDryWinter -> KoppenGeigerSeasonalPrecipitationPattern.DryWinter
             else -> KoppenGeigerSeasonalPrecipitationPattern.NoDrySeason
         }
+    }
+
+    private fun getTemperateClassification(
+        factors: ClimateFactors
+    ): KoppenGeigerClimateClassification {
         val temperaturePattern = when {
             factors.temperatureMax >= 22f -> KoppenGeigerTemperaturePattern.HotSummer
             factors.temperatureCountOver10 >= 4 -> KoppenGeigerTemperaturePattern.WarmSummer
@@ -110,7 +105,7 @@ internal object KoppenGeigerClimateClassifier {
         }
         return KoppenGeigerClimateClassification(
             KoppenGeigerClimateGroup.Temperate,
-            seasonalPrecipitationPattern,
+            getDrySeasonPattern(factors),
             temperaturePattern
         )
     }

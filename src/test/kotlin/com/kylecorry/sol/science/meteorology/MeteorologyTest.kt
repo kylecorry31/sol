@@ -457,6 +457,16 @@ class MeteorologyTest {
                 )
             ),
 
+            // Dry summer and dry winter conditions both match, but the summer is wetter
+            // ERA5 1991-2020 normals for the east shore of Lake Baikal (53.125, 108.625)
+            Triple(
+                "Dwb",
+                monthlyTemperatures(
+                    -24f, -19.5f, -10f, 1.6f, 9.9f, 18.1f, 21.3f, 18.4f, 10.2f, -0.1f, -13.9f, -21.9f
+                ),
+                monthlyPrecipitation(8, 7, 10, 19, 32, 41, 52, 71, 69, 47, 65, 27)
+            ),
+
             // Polar
             Triple(
                 "ET",
