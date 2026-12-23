@@ -190,6 +190,8 @@ class AstronomyTest {
         "57.163, 65.549, 2023-04-26T12:00:00+05, 2023-04-26T05:03:00+05, 2023-04-26T12:36:00+05, 2023-04-26T20:10:00+05",
         "64.15, -21.94, 2024-12-21T12:00:00Z, 2024-12-21T11:23:00Z, 2024-12-21T13:26:00Z, 2024-12-21T15:30:00Z",
         "64.15, -21.94, 2024-03-20T12:00:00Z, 2024-03-20T07:27:00Z, 2024-03-20T13:35:00Z, 2024-03-20T19:45:00Z",
+        // Sets in the last hour of the day
+        "66.0, 0.0, 2027-06-30T12:00:00Z, , 2027-06-30T12:04:00Z, 2027-06-30T23:50:00Z",
     )
     fun getSunEventsActual(
         latitude: Double,
@@ -417,6 +419,23 @@ class AstronomyTest {
                 LocalTime.of(19, 29),
                 LocalTime.of(1, 1),
                 LocalTime.of(7, 35)
+            ),
+            // The USNO's moon is up all day, transits in the last hour, and then does not transit the next day
+            RiseSetTransitTestInput(
+                LocalDate.of(2026, Month.DECEMBER, 23),
+                null,
+                LocalTime.of(23, 55),
+                null,
+                Coordinate(70.0, 0.0),
+                "UTC"
+            ),
+            RiseSetTransitTestInput(
+                LocalDate.of(2026, Month.DECEMBER, 24),
+                null,
+                null,
+                null,
+                Coordinate(70.0, 0.0),
+                "UTC"
             )
         )
 
@@ -1468,6 +1487,8 @@ class AstronomyTest {
                 Arguments.of(solstice, reykjavik, duration(24), SunTimesMode.Civil),
                 Arguments.of(solstice, reykjavik, duration(24), SunTimesMode.Nautical),
                 Arguments.of(solstice, reykjavik, duration(24), SunTimesMode.Astronomical),
+                // The USNO's civil twilight ends in the last hour of the day (23:36) and does not begin
+                Arguments.of(ZonedDateTime.parse("2027-08-05T00:00Z"), Coordinate(67.0, 0.0), duration(23, 36), SunTimesMode.Civil),
                 Arguments.of(
                     ZonedDateTime.of(LocalDate.of(2021, 4, 3), LocalTime.MIN, zoneNy),
                     ny,

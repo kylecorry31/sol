@@ -68,31 +68,32 @@ internal class SearchRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculato
         parameters: SearchParameters,
         date: ZonedDateTime
     ): EventTimeRanges {
-        var time = date.atStartOfDay()
-        val currentDate = date.toLocalDate()
-        val yesterdayAltitude = getAltitude(parameters, time.minusHours(1))
-        var lastAltitude = getAltitude(parameters, time)
-        var isRising = lastAltitude > yesterdayAltitude
+        val startOfDay = date.atStartOfDay()
+        val endOfDay = date.plusDays(1).atStartOfDay()
+        var lastTime = startOfDay
+        var lastAltitude = getAltitude(parameters, startOfDay)
+        var isRising = lastAltitude > getAltitude(parameters, startOfDay.minusMinutes(1))
 
         var setTimeRange: Range<ZonedDateTime>? = null
         var riseTimeRange: Range<ZonedDateTime>? = null
         var transitTimeRange: Range<ZonedDateTime>? = null
 
-        while (time.toLocalDate() == currentDate) {
+        while (lastTime < endOfDay) {
+            val time = minOf(lastTime.plusHours(SEARCH_INTERVAL_HOURS), endOfDay)
             val altitude = getAltitude(parameters, time)
 
             if (lastAltitude >= parameters.standardAltitude && altitude < parameters.standardAltitude) {
-                setTimeRange = Range(time.minusHours(SEARCH_INTERVAL_HOURS), time)
+                setTimeRange = Range(lastTime, time)
             }
 
             if (parameters.standardAltitude in lastAltitude.toDouble()..<altitude.toDouble()) {
-                riseTimeRange = Range(time.minusHours(SEARCH_INTERVAL_HOURS), time)
+                riseTimeRange = Range(lastTime, time)
             }
 
             if (transitTimeRange == null) {
                 val isCurrentlyRising = altitude > getAltitude(parameters, time.minusMinutes(1))
                 if (isRising && !isCurrentlyRising && altitude >= parameters.standardAltitude) {
-                    transitTimeRange = Range(time.minusHours(SEARCH_INTERVAL_HOURS), time)
+                    transitTimeRange = Range(lastTime, time)
                 }
                 isRising = isCurrentlyRising
             }
@@ -102,7 +103,7 @@ internal class SearchRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculato
             }
 
             lastAltitude = altitude
-            time = time.plusHours(SEARCH_INTERVAL_HOURS)
+            lastTime = time
         }
 
         return EventTimeRanges(riseTimeRange, transitTimeRange, setTimeRange)
