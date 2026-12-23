@@ -156,11 +156,11 @@ internal object ZambrettiForecaster : Forecaster {
         tendency: PressureTendency
     ): Double {
         return if (tendency.characteristic.isFalling) {
-            144 - 0.13 * hpa
+            127 - 0.12 * hpa
         } else if (tendency.characteristic.isRising) {
             185 - 0.16 * hpa
         } else {
-            127 - 0.12 * hpa
+            144 - 0.13 * hpa
         }
     }
 
