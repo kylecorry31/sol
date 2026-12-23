@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import java.util.stream.Stream
 import kotlin.math.sin
@@ -47,6 +48,33 @@ class ExtremaFinderTest {
         assertThrows(IllegalArgumentException::class.java) {
             NoisyExtremaFinder(0.5).find(listOf(1f, 2f, 3f, 4f, 5f))
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        // Verified with a NumPy implementation of the algorithm
+        "0, false, 45;49;60;67",
+        "0.15, false, 45;49;58;60",
+        "0.5, false, 45;47;49",
+        "0, true, 45;49;60;67",
+        "0.15, true, 45;49;58;60",
+        "0.5, true, 45;47;49",
+    )
+    fun dispersionExtremaFinder(influence: Float, isInverted: Boolean, expectedIndices: String) {
+        // Example data from https://stackoverflow.com/a/22640362
+        val values = listOf(
+            1f, 1f, 1.1f, 1f, 0.9f, 1f, 1f, 1.1f, 1f, 0.9f, 1f, 1.1f, 1f, 1f, 0.9f, 1f, 1f, 1.1f, 1f, 1f,
+            1f, 1f, 1.1f, 0.9f, 1f, 1.1f, 1f, 1f, 0.9f, 1f, 1.1f, 1f, 1f, 1.1f, 1f, 0.8f, 0.9f, 1f, 1.2f, 0.9f,
+            1f, 1f, 1.1f, 1.2f, 1f, 1.5f, 1f, 3f, 2f, 5f, 3f, 2f, 1f, 1f, 1f, 0.9f, 1f, 1f, 3f, 2.6f,
+            4f, 3f, 3.2f, 2f, 1f, 1f, 0.8f, 4f, 4f, 2f, 2.5f, 1f, 1f, 1f
+        ).map { if (isInverted) -it else it }
+
+        val actual = DispersionExtremaFinder(30, 5f, influence).find(values)
+
+        val expected = expectedIndices.split(";").map {
+            Extremum(Vector2(it.toFloat(), values[it.toInt()]), !isInverted)
+        }
+        assertExtremasEqual(expected, actual, 0f, 0f)
     }
 
     private fun assertExtremasEqual(

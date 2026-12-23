@@ -37,7 +37,7 @@ class DispersionExtremaFinder(
                     highPeakIndex = index
                     highPeakValue = value
                 }
-                valueCopy[index] = influence * value + (1 - influence) * value
+                valueCopy[index] = influence * value + (1 - influence) * valueCopy[index - 1]
             } else if (highPeakIndex != null) {
                 peaks.add(extremum(highPeakIndex, true))
                 highPeakIndex = null
@@ -49,7 +49,7 @@ class DispersionExtremaFinder(
                     lowPeakIndex = index
                     lowPeakValue = value
                 }
-                valueCopy[index] = influence * value + (1 - influence) * value
+                valueCopy[index] = influence * value + (1 - influence) * valueCopy[index - 1]
             } else if (lowPeakIndex != null) {
                 peaks.add(extremum(lowPeakIndex, false))
                 lowPeakIndex = null
