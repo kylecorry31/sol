@@ -38,7 +38,9 @@ class OSGBCoordinateFormat : CoordinateFormat {
             } catch (e: Exception) {
                 val split = text.split(",")
                 val en = split.mapNotNull { it.toDoubleCompat() }.toDoubleArray()
-                NationalGrid.toNationalGrid(en)
+                require(NationalGrid.toNationalGrid(en) != null && en.any { it > MAX_DEGREES }) {
+                    "Invalid easting and northing: $text"
+                }
                 en
             }
             val latlonOSGB = EastingNorthingConversion.toLatLon(
@@ -56,5 +58,10 @@ class OSGBCoordinateFormat : CoordinateFormat {
         } catch (e: Exception) {
             null
         }
+    }
+
+    companion object {
+        // Eastings and northings this small are in the ocean, so they are more likely an invalid latitude and longitude
+        private const val MAX_DEGREES = 360.0
     }
 }

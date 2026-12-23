@@ -303,6 +303,11 @@ class CoordinateFormatterTest {
                 Arguments.of("91 8", null),
                 Arguments.of("-91 8", null),
                 Arguments.of("1 181", null),
+                Arguments.of("-95, 10", null),
+                Arguments.of("-651409,313177", null),
+                Arguments.of("95, 10", null),
+                // Tokyo with the latitude and longitude swapped
+                Arguments.of("139.6917, 35.6895", null),
                 Arguments.of("1 -181", null),
                 Arguments.of("test", null),
                 Arguments.of("1 1231E 1231N", null),
