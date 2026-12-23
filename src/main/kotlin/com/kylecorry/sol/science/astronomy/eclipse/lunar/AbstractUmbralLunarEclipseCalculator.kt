@@ -4,7 +4,7 @@ import com.kylecorry.sol.math.Range
 import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.math.geometry.Circle
 import com.kylecorry.sol.math.geometry.Geometry
-import com.kylecorry.sol.science.astronomy.Astronomy
+import com.kylecorry.sol.science.astronomy.MoonFacade
 import com.kylecorry.sol.science.astronomy.eclipse.Eclipse
 import com.kylecorry.sol.science.astronomy.eclipse.EclipseCalculator
 import com.kylecorry.sol.science.astronomy.locators.Moon
@@ -12,7 +12,6 @@ import com.kylecorry.sol.time.Time.toZonedDateTime
 import com.kylecorry.sol.units.Coordinate
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
 import kotlin.math.absoluteValue
 
 internal abstract class AbstractUmbralLunarEclipseCalculator : EclipseCalculator {
@@ -71,18 +70,8 @@ internal abstract class AbstractUmbralLunarEclipseCalculator : EclipseCalculator
             )
         }
 
-        val upAtStart = Astronomy.isMoonUp(
-            time.start.atZone(ZoneId.of("UTC")),
-            location,
-            withRefraction = true,
-            withParallax = true
-        )
-        val upAtEnd = Astronomy.isMoonUp(
-            time.end.atZone(ZoneId.of("UTC")),
-            location,
-            withRefraction = true,
-            withParallax = true
-        )
+        val upAtStart = MoonFacade.isAboveRiseSetAltitude(time.start.toZonedDateTime(), location)
+        val upAtEnd = MoonFacade.isAboveRiseSetAltitude(time.end.toZonedDateTime(), location)
 
         if (upAtStart || upAtEnd) {
             val circle1 = Circle(Vector2.zero, Moon.RADIUS_IN_EARTH_RADII.toFloat())
@@ -94,23 +83,13 @@ internal abstract class AbstractUmbralLunarEclipseCalculator : EclipseCalculator
 
             if (!upAtStart) {
                 // Find the moon rise time
-                val moonRise = Astronomy.getNextMoonrise(
-                    time.start.toZonedDateTime(),
-                    location,
-                    withRefraction = true,
-                    withParallax = true
-                )
+                val moonRise = MoonFacade.getNextMoonrise(time.start.toZonedDateTime(), location)
                 start = moonRise?.toInstant() ?: start
             }
 
             if (!upAtEnd) {
                 // Find moon set time
-                val moonSet = Astronomy.getNextMoonset(
-                    time.start.toZonedDateTime(),
-                    location,
-                    withRefraction = true,
-                    withParallax = true
-                )
+                val moonSet = MoonFacade.getNextMoonset(time.start.toZonedDateTime(), location)
                 end = moonSet?.toInstant() ?: end
             }
 

@@ -14,7 +14,7 @@ class PartialLunarEclipseCalculatorTest {
     fun skipsEclipseWhenMoonRisesAfterEclipseEnds() {
         val calculator = PartialLunarEclipseCalculator()
         val date = ZonedDateTime.of(LocalDateTime.of(2030, 6, 15, 0, 0), ZoneId.of("UTC"))
-        val location = Coordinate(20.0, -16.0)
+        val location = Coordinate(20.0, -17.0)
 
         var eclipse: Eclipse? = null
         assertDoesNotThrow {
@@ -82,7 +82,7 @@ class PartialLunarEclipseCalculatorTest {
         )
 
         assertDate(
-            ZonedDateTime.of(LocalDateTime.of(2022, Month.MAY, 16, 4, 17), ZoneId.of("UTC")),
+            ZonedDateTime.of(LocalDateTime.of(2022, Month.MAY, 16, 4, 19), ZoneId.of("UTC")),
             actual.end.atZone(ZoneId.of("UTC")),
             Duration.ofMinutes(2)
         )

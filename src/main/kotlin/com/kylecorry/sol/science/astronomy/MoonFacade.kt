@@ -21,17 +21,13 @@ internal object MoonFacade {
 
     fun getMoonEvents(
         date: ZonedDateTime,
-        location: Coordinate,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        location: Coordinate
     ): RiseSetTransitTimes {
         return riseSetTransitCalculator.calculate(
             moon,
             date,
             location,
-            STANDARD_ALTITUDE,
-            withRefraction,
-            withParallax
+            STANDARD_ALTITUDE
         )
     }
 
@@ -77,16 +73,14 @@ internal object MoonFacade {
 
     fun getNextMoonset(
         time: ZonedDateTime,
-        location: Coordinate,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        location: Coordinate
     ): ZonedDateTime? {
-        val today = getMoonEvents(time, location, withRefraction, withParallax)
+        val today = getMoonEvents(time, location)
         if (today.set != null && today.set > time) {
             return today.set
         }
 
-        val tomorrow = getMoonEvents(time.plusDays(1), location, withRefraction, withParallax)
+        val tomorrow = getMoonEvents(time.plusDays(1), location)
         if (tomorrow.set != null && tomorrow.set > time) {
             return tomorrow.set
         }
@@ -96,16 +90,14 @@ internal object MoonFacade {
 
     fun getNextMoonrise(
         time: ZonedDateTime,
-        location: Coordinate,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        location: Coordinate
     ): ZonedDateTime? {
-        val today = getMoonEvents(time, location, withRefraction, withParallax)
+        val today = getMoonEvents(time, location)
         if (today.rise != null && today.rise > time) {
             return today.rise
         }
 
-        val tomorrow = getMoonEvents(time.plusDays(1), location, withRefraction, withParallax)
+        val tomorrow = getMoonEvents(time.plusDays(1), location)
         if (tomorrow.rise != null && tomorrow.rise > time) {
             return tomorrow.rise
         }
@@ -124,6 +116,13 @@ internal object MoonFacade {
         withParallax: Boolean = false
     ): Boolean {
         return getMoonPosition(time, location, withRefraction, withParallax).altitude > 0
+    }
+
+    /**
+     * Determines if the moon is between its rise and set, which are when its upper limb is on the horizon
+     */
+    fun isAboveRiseSetAltitude(time: ZonedDateTime, location: Coordinate): Boolean {
+        return getMoonPosition(time, location).altitude > STANDARD_ALTITUDE
     }
 
     private fun getMoonDistance(time: ZonedDateTime): Distance {
@@ -145,24 +144,20 @@ internal object MoonFacade {
      * @param location The location of the observer
      * @param time The current time
      * @param nextRiseOffset The duration before the next rise to switch to the next day's times
-     * @param withRefraction True to correct for atmospheric refraction
-     * @param withParallax True to correct for parallax
      * @return The range of times the moon is above the horizon or null if it is not above the horizon
      * within approximately a day.
      */
     fun getMoonAboveHorizonTimes(
         location: Coordinate,
         time: ZonedDateTime,
-        nextRiseOffset: Duration = Duration.ofHours(6),
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        nextRiseOffset: Duration = Duration.ofHours(6)
     ): Range<ZonedDateTime>? {
         return AboveHorizonFacade.getAboveHorizonTimes(
             location,
             time,
             nextRiseOffset,
-            { loc, t -> getMoonPosition(t, loc, withRefraction, withParallax).altitude > STANDARD_ALTITUDE },
-            { loc, t -> getMoonEvents(t, loc, withRefraction, withParallax) }
+            { loc, t -> isAboveRiseSetAltitude(t, loc) },
+            { loc, t -> getMoonEvents(t, loc) }
         )
     }
 

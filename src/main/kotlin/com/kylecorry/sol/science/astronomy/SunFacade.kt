@@ -30,18 +30,14 @@ internal object SunFacade {
     fun getSunEvents(
         date: ZonedDateTime,
         location: Coordinate,
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): RiseSetTransitTimes {
 
         return riseSetTransitCalculator.calculate(
             sun,
             date,
             location,
-            mode.altitude,
-            withRefraction,
-            withParallax
+            mode.altitude
         )
     }
 
@@ -73,16 +69,14 @@ internal object SunFacade {
     fun getNextSunset(
         time: ZonedDateTime,
         location: Coordinate,
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): ZonedDateTime? {
-        val today = getSunEvents(time, location, mode, withRefraction, withParallax)
+        val today = getSunEvents(time, location, mode)
         if (today.set != null && today.set > time) {
             return today.set
         }
 
-        val tomorrow = getSunEvents(time.plusDays(1), location, mode, withRefraction, withParallax)
+        val tomorrow = getSunEvents(time.plusDays(1), location, mode)
         if (tomorrow.set != null && tomorrow.set > time) {
             return tomorrow.set
         }
@@ -93,16 +87,14 @@ internal object SunFacade {
     fun getNextSunrise(
         time: ZonedDateTime,
         location: Coordinate,
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): ZonedDateTime? {
-        val today = getSunEvents(time, location, mode, withRefraction, withParallax)
+        val today = getSunEvents(time, location, mode)
         if (today.rise != null && today.rise > time) {
             return today.rise
         }
 
-        val tomorrow = getSunEvents(time.plusDays(1), location, mode, withRefraction, withParallax)
+        val tomorrow = getSunEvents(time.plusDays(1), location, mode)
         if (tomorrow.rise != null && tomorrow.rise > time) {
             return tomorrow.rise
         }
@@ -122,19 +114,17 @@ internal object SunFacade {
     fun getDaylightLength(
         date: ZonedDateTime,
         location: Coordinate,
-        sunTimesMode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        sunTimesMode: SunTimesMode = SunTimesMode.Actual
     ): Duration {
         val startOfDay = date.atStartOfDay()
-        val (sunrise, _, sunset) = getSunEvents(date, location, sunTimesMode, withRefraction, withParallax)
+        val (sunrise, _, sunset) = getSunEvents(date, location, sunTimesMode)
 
         if (sunrise != null && sunset != null && sunset > sunrise) {
             // Rise in morning, set at night
             return Duration.between(sunrise, sunset)
         } else if (sunrise == null && sunset == null) {
             // Sun doesn't rise or set
-            val position = getSunPosition(startOfDay, location, withRefraction, withParallax)
+            val position = getSunPosition(startOfDay, location)
             return if (position.altitude > sunTimesMode.altitude) {
                 Duration.between(startOfDay, startOfDay.plusDays(1))
             } else {
@@ -198,8 +188,6 @@ internal object SunFacade {
      * @param time The current time
      * @param nextRiseOffset The duration before the next rise to switch to the next day's times
      * @param mode The mode to use for calculating sun times
-     * @param withRefraction True to correct for atmospheric refraction
-     * @param withParallax True to correct for parallax
      * @return The range of times the sun is above the horizon or null if it is not above the horizon
      * within approximately a day.
      */
@@ -207,16 +195,14 @@ internal object SunFacade {
         location: Coordinate,
         time: ZonedDateTime,
         nextRiseOffset: Duration = Duration.ofHours(6),
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): Range<ZonedDateTime>? {
         return AboveHorizonFacade.getAboveHorizonTimes(
             location,
             time,
             nextRiseOffset,
-            { loc, t -> getSunPosition(t, loc, withRefraction, withParallax).altitude > mode.altitude },
-            { loc, t -> getSunEvents(t, loc, mode, withRefraction, withParallax) }
+            { loc, t -> getSunPosition(t, loc).altitude > mode.altitude },
+            { loc, t -> getSunEvents(t, loc, mode) }
         )
     }
 

@@ -28,11 +28,9 @@ object Astronomy {
     fun getSunEvents(
         date: ZonedDateTime,
         location: Coordinate,
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): RiseSetTransitTimes {
-        return SunFacade.getSunEvents(date, location, mode, withRefraction, withParallax)
+        return SunFacade.getSunEvents(date, location, mode)
     }
 
     /**
@@ -53,24 +51,26 @@ object Astronomy {
         return SunFacade.getSunPosition(time, location, withRefraction, withParallax)
     }
 
+    /**
+     * Gets the next time the sun sets, or null if it does not set by the end of the next day.
+     */
     fun getNextSunset(
         time: ZonedDateTime,
         location: Coordinate,
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): ZonedDateTime? {
-        return SunFacade.getNextSunset(time, location, mode, withRefraction, withParallax)
+        return SunFacade.getNextSunset(time, location, mode)
     }
 
+    /**
+     * Gets the next time the sun rises, or null if it does not rise by the end of the next day.
+     */
     fun getNextSunrise(
         time: ZonedDateTime,
         location: Coordinate,
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): ZonedDateTime? {
-        return SunFacade.getNextSunrise(time, location, mode, withRefraction, withParallax)
+        return SunFacade.getNextSunrise(time, location, mode)
     }
 
     fun isSunUp(
@@ -85,16 +85,12 @@ object Astronomy {
     fun getDaylightLength(
         date: ZonedDateTime,
         location: Coordinate,
-        sunTimesMode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        sunTimesMode: SunTimesMode = SunTimesMode.Actual
     ): Duration {
         return SunFacade.getDaylightLength(
             date,
             location,
-            sunTimesMode,
-            withRefraction,
-            withParallax
+            sunTimesMode
         )
     }
 
@@ -138,8 +134,6 @@ object Astronomy {
      * @param time The current time
      * @param nextRiseOffset The duration before the next rise to switch to the next day's times
      * @param mode The mode to use for calculating sun times
-     * @param withRefraction True to correct for atmospheric refraction
-     * @param withParallax True to correct for parallax
      * @return The range of times the sun is above the horizon or null if it is not above the horizon
      * within approximately a day.
      */
@@ -147,27 +141,21 @@ object Astronomy {
         location: Coordinate,
         time: ZonedDateTime,
         nextRiseOffset: Duration = Duration.ofHours(6),
-        mode: SunTimesMode = SunTimesMode.Actual,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        mode: SunTimesMode = SunTimesMode.Actual
     ): Range<ZonedDateTime>? {
         return SunFacade.getSunAboveHorizonTimes(
             location,
             time,
             nextRiseOffset,
-            mode,
-            withRefraction,
-            withParallax
+            mode
         )
     }
 
     fun getMoonEvents(
         date: ZonedDateTime,
-        location: Coordinate,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        location: Coordinate
     ): RiseSetTransitTimes {
-        return MoonFacade.getMoonEvents(date, location, withRefraction, withParallax)
+        return MoonFacade.getMoonEvents(date, location)
     }
 
     /**
@@ -188,22 +176,24 @@ object Astronomy {
         return MoonFacade.getMoonPosition(time, location, withRefraction, withParallax)
     }
 
+    /**
+     * Gets the next time the moon sets, or null if it does not set by the end of the next day.
+     */
     fun getNextMoonset(
         time: ZonedDateTime,
-        location: Coordinate,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        location: Coordinate
     ): ZonedDateTime? {
-        return MoonFacade.getNextMoonset(time, location, withRefraction, withParallax)
+        return MoonFacade.getNextMoonset(time, location)
     }
 
+    /**
+     * Gets the next time the moon rises, or null if it does not rise by the end of the next day.
+     */
     fun getNextMoonrise(
         time: ZonedDateTime,
-        location: Coordinate,
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        location: Coordinate
     ): ZonedDateTime? {
-        return MoonFacade.getNextMoonrise(time, location, withRefraction, withParallax)
+        return MoonFacade.getNextMoonrise(time, location)
     }
 
     fun getMoonPhase(date: ZonedDateTime): MoonPhase {
@@ -229,24 +219,18 @@ object Astronomy {
      * @param location The location of the observer
      * @param time The current time
      * @param nextRiseOffset The duration before the next rise to switch to the next day's times
-     * @param withRefraction True to correct for atmospheric refraction
-     * @param withParallax True to correct for parallax
      * @return The range of times the moon is above the horizon or null if it is not above the horizon
      * within approximately a day.
      */
     fun getMoonAboveHorizonTimes(
         location: Coordinate,
         time: ZonedDateTime,
-        nextRiseOffset: Duration = Duration.ofHours(6),
-        withRefraction: Boolean = false,
-        withParallax: Boolean = false
+        nextRiseOffset: Duration = Duration.ofHours(6)
     ): Range<ZonedDateTime>? {
         return MoonFacade.getMoonAboveHorizonTimes(
             location,
             time,
-            nextRiseOffset,
-            withRefraction,
-            withParallax
+            nextRiseOffset
         )
     }
 
