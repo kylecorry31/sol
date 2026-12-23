@@ -1,5 +1,7 @@
 package com.kylecorry.sol.math.geometry
 
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -10,6 +12,8 @@ class HoughLineParameterSpace(
     val maxRho: Float,
     val thetaValues: FloatArray
 ) {
+    private val isHalfTurn = abs(abs(thetaValues.last() - thetaValues.first()) - PI) < HALF_TURN_TOLERANCE
+
     fun score(thetaBinIndex: Int, rhoBinIndex: Int): Float {
         return accumulatorBins[thetaBinIndex * rhoBinCount + rhoBinIndex]
     }
@@ -41,13 +45,7 @@ class HoughLineParameterSpace(
             }
 
             selectedPeaks.add(peak)
-            suppressNeighborhood(
-                suppressedAccumulator,
-                peak.thetaBinIndex,
-                peak.rhoBinIndex,
-                suppressionThetaRadius,
-                suppressionRhoRadius
-            )
+            suppressLine(suppressedAccumulator, peak, suppressionThetaRadius, suppressionRhoRadius)
         }
 
         return selectedPeaks.map {
@@ -76,6 +74,37 @@ class HoughLineParameterSpace(
         }
 
         return AccumulatorPeak(bestThetaIndex, bestRhoIndex, bestScore)
+    }
+
+    private fun suppressLine(
+        accumulator: FloatArray,
+        peak: AccumulatorPeak,
+        suppressionThetaRadius: Int,
+        suppressionRhoRadius: Int
+    ) {
+        suppressNeighborhood(
+            accumulator,
+            peak.thetaBinIndex,
+            peak.rhoBinIndex,
+            suppressionThetaRadius,
+            suppressionRhoRadius
+        )
+
+        if (!isHalfTurn) {
+            return
+        }
+
+        // A line is the same after a half turn with a negated rho, so the neighborhood wraps around the theta bins
+        val halfTurnBins = thetaBinCount - 1
+        for (thetaBinIndex in listOf(peak.thetaBinIndex - halfTurnBins, peak.thetaBinIndex + halfTurnBins)) {
+            suppressNeighborhood(
+                accumulator,
+                thetaBinIndex,
+                rhoBinCount - 1 - peak.rhoBinIndex,
+                suppressionThetaRadius,
+                suppressionRhoRadius
+            )
+        }
     }
 
     private fun suppressNeighborhood(
@@ -111,6 +140,7 @@ class HoughLineParameterSpace(
     companion object {
         private const val DEFAULT_SUPPRESSION_THETA_RADIUS = 2
         private const val DEFAULT_SUPPRESSION_RHO_RADIUS = 8
+        private const val HALF_TURN_TOLERANCE = 0.0001
     }
 }
 

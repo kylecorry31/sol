@@ -1,8 +1,11 @@
 package com.kylecorry.sol.math.geometry
 
+import com.kylecorry.sol.math.MathExtensions.toRadians
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import kotlin.math.PI
 
 internal class HoughLineParameterSpaceTest {
@@ -132,6 +135,34 @@ internal class HoughLineParameterSpaceTest {
         assertEquals(-2f, candidates[0].line.rho, 0.0001f)
         assertEquals(2f, candidates[1].score, 0.0001f)
         assertEquals(10f, candidates[1].line.rho, 0.0001f)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        // The first and last theta are the same line with a negated rho
+        "180, 2",
+        "90, 4"
+    )
+    fun findStrongestLineCandidatesSuppressesTheSameLineAfterAHalfTurn(endThetaDegrees: Float, secondScore: Float) {
+        val parameterSpace = HoughLineParameterSpace(
+            accumulatorBins = floatArrayOf(
+                0f, 0f, 4f,
+                0f, 2f, 0f,
+                5f, 0f, 0f
+            ),
+            rhoBinCount = 3,
+            thetaBinCount = 3,
+            maxRho = 10f,
+            thetaValues = floatArrayOf(0f, endThetaDegrees.toRadians() / 2, endThetaDegrees.toRadians())
+        )
+
+        val candidates = parameterSpace.findStrongestLineCandidates(
+            maxCandidates = 2,
+            suppressionThetaRadius = 0,
+            suppressionRhoRadius = 0
+        )
+
+        assertEquals(listOf(5f, secondScore), candidates.map { it.score })
     }
 
     @Test

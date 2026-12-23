@@ -1,5 +1,6 @@
 package com.kylecorry.sol.math.geometry
 
+import com.kylecorry.sol.math.MathExtensions.toDegrees
 import com.kylecorry.sol.math.algebra.Matrix
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -118,6 +119,24 @@ internal class HoughTransformTest {
         assertEquals(0f, parameterSpace.score(thetaBinIndex = 0, rhoBinIndex = rhoToBinIndex(1f, 5f, 11)), 0.0001f)
         assertEquals(2f, parameterSpace.score(thetaBinIndex = 0, rhoBinIndex = rhoToBinIndex(2f, 5f, 11)), 0.0001f)
         assertEquals(2f, parameterSpace.accumulatorBins.sum(), 0.0001f)
+    }
+
+    @Test
+    fun findsEachEdgeOfAPageOnce() {
+        val page = Array(80) { y ->
+            FloatArray(60) { x ->
+                val isVerticalEdge = (x == 5 || x == 55) && y in 5..75
+                val isHorizontalEdge = (y == 5 || y == 75) && x in 5..55
+                if (isVerticalEdge || isHorizontalEdge) 1f else 0f
+            }
+        }
+        val parameterSpace = HoughTransform.vote(gradients(page), threshold = 1f, thetaBinCount = 181)
+
+        val lines = parameterSpace.findStrongestLineCandidates(4).map {
+            it.line.thetaRadians.toDegrees().roundToInt() to it.line.rho.roundToInt()
+        }
+
+        assertEquals(setOf(0 to 5, 0 to 55, 90 to 5, 90 to 75), lines.toSet())
     }
 
     @Test
