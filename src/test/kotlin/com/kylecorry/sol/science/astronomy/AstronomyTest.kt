@@ -866,9 +866,10 @@ class AstronomyTest {
 
     @ParameterizedTest
     @CsvSource(
-        "2031-10-30T07:45:39Z, 251.37576, 38.514446, 1.402901, 2.489582",
-        "2035-08-19T01:10:35Z, 124.22613, 14.905734, 1.3494445, 2.4091105",
-        "2026-08-28T04:12:34Z, 169.22636, 37.149998, 1.3822962, 2.449887"
+        // Geocentric directions above corrected by observer vector subtraction using Swiss Ephemeris lunar distances.
+        "2031-10-30T07:45:39Z, 251.386824, 38.522658, 1.402901, 2.489582",
+        "2035-08-19T01:10:35Z, 124.232948, 14.897720, 1.3494445, 2.4091105",
+        "2026-08-28T04:12:34Z, 169.228862, 37.136110, 1.3822962, 2.449887"
     )
     fun getLunarEclipseShadowPositionWithRefractionAndParallax(
         timeString: String,
@@ -1102,30 +1103,31 @@ class AstronomyTest {
 
         assertNotNull(actual)
 
+        val timeTolerance = if (type == EclipseType.Solar) Duration.ofMinutes(1) else Duration.ofMinutes(2)
+        val obscurationTolerance = if (type == EclipseType.Solar) 0.003f else 0.005f
         val zone = ZonedDateTime.parse(start).zone
 
         assertDate(
             ZonedDateTime.parse(start),
             actual!!.start.atZone(zone),
-            Duration.ofMinutes(2)
+            timeTolerance
         )
 
         assertDate(
             ZonedDateTime.parse(maximum),
             actual.maximum.atZone(zone),
-            Duration.ofMinutes(2)
+            timeTolerance
         )
 
         assertDate(
             ZonedDateTime.parse(end),
             actual.end.atZone(zone),
-            Duration.ofMinutes(2)
+            timeTolerance
         )
 
         assertEquals(magnitude, actual.magnitude, 0.005f)
-        assertEquals(obscuration, actual.obscuration, 0.005f)
+        assertEquals(obscuration, actual.obscuration, obscurationTolerance)
     }
-
 
     companion object {
         @JvmStatic
@@ -1252,43 +1254,67 @@ class AstronomyTest {
         @JvmStatic
         fun provideNextSolarEclipse(): Stream<Arguments> {
             return Stream.of(
+                // USNO local circumstances at sea level, except for the sunrise-limited case.
+                // https://aa.usno.navy.mil/api/eclipses/solar/date?date=2000-12-25&coords=40,-100&height=0
+                Arguments.of(
+                    40.0,
+                    -100.0,
+                    "1999-01-01T00:00Z",
+                    "2000-12-25T15:32:05.1Z",
+                    "2000-12-25T16:52:10.3Z",
+                    "2000-12-25T18:20:37.5Z",
+                    0.443f,
+                    0.321f
+                ),
                 Arguments.of(
                     24.61167,
                     143.36167,
                     "2009-07-22T00:00:00Z",
-                    "2009-07-22T00:58:00Z",
-                    "2009-07-22T02:19:00Z",
-                    "2009-07-22T03:42:00Z",
-                    0.7456f,
-                    0.69520104f
+                    "2009-07-22T01:05:53.9Z",
+                    "2009-07-22T02:33:01.5Z",
+                    "2009-07-22T03:56:52.5Z",
+                    1.040f,
+                    1.0f
+                ),
+                Arguments.of(
+                    35.0844,
+                    -106.6504,
+                    "2023-01-01T00:00Z",
+                    "2023-10-14T15:13:13.5Z",
+                    "2023-10-14T16:36:54.2Z",
+                    "2023-10-14T18:09:23.4Z",
+                    0.970f,
+                    0.897f
                 ),
                 Arguments.of(
                     42.0,
                     -70.0,
                     "2023-01-01T00:00:00Z",
-                    "2023-10-14T16:21:00Z",
-                    "2023-10-14T17:28:00Z",
-                    "2023-10-14T18:38:00Z",
-                    0.2913301f,
-                    0.17762049f
+                    "2023-10-14T16:21:17.4Z",
+                    "2023-10-14T17:28:23.3Z",
+                    "2023-10-14T18:34:54.8Z",
+                    0.276f,
+                    0.164f
                 ),
                 Arguments.of(
                     42.0,
                     -70.0,
                     "2023-10-15T00:00:00Z",
-                    "2024-04-08T18:18:00Z",
-                    "2024-04-08T19:30:00Z",
-                    "2024-04-08T20:41:00Z",
-                    0.92334f,
-                    0.91496944f
+                    "2024-04-08T18:17:29.0Z",
+                    "2024-04-08T19:30:54.2Z",
+                    "2024-04-08T20:39:51.7Z",
+                    0.912f,
+                    0.900f
                 ),
+                // USNO's greatest phase occurs before sunrise. Sol reports the visible peak
+                // once both apparent centers are above the horizon.
                 Arguments.of(
                     42.0,
                     -70.0,
                     "2024-04-09T00:00:00Z",
                     "2025-03-29T10:29:00Z",
                     "2025-03-29T10:29:00Z",
-                    "2025-03-29T11:08:00Z",
+                    "2025-03-29T11:07:11Z",
                     0.6743827f,
                     0.6000332f
                 ),
@@ -1296,12 +1322,12 @@ class AstronomyTest {
                     25.28,
                     -104.12,
                     "2023-10-15T00:00:00Z",
-                    "2024-04-08T17:03:00Z",
-                    "2024-04-08T18:23:00Z",
-                    "2024-04-08T19:46:00Z",
-                    0.94278395f,
-                    0.94278395f
-                ), // This should be a total eclipse
+                    "2024-04-08T16:58:25.4Z",
+                    "2024-04-08T18:17:15.8Z",
+                    "2024-04-08T19:39:41.8Z",
+                    1.028f,
+                    1.0f
+                ),
 
                 // No eclipses
                 Arguments.of(40.0, 120.0, "2023-01-01T00:00:00Z", null, null, null, 0.0f, 0.0f),
@@ -1311,45 +1337,45 @@ class AstronomyTest {
                 Arguments.of(
                     42.0,
                     -70.0,
-                    "2023-10-14T16:21:00Z",
-                    "2023-10-14T16:21:00Z",
-                    "2023-10-14T17:28:00Z",
-                    "2023-10-14T18:38:00Z",
-                    0.29133186f,
-                    0.17762049f
+                    "2023-10-14T16:21:17.4Z",
+                    "2023-10-14T16:21:17.4Z",
+                    "2023-10-14T17:28:23.3Z",
+                    "2023-10-14T18:34:54.8Z",
+                    0.276f,
+                    0.164f
                 ),
                 // Search starts during eclipse
                 Arguments.of(
                     42.0,
                     -70.0,
                     "2023-10-14T18:00:00Z",
-                    "2023-10-14T16:21:00Z",
-                    "2023-10-14T17:28:00Z",
-                    "2023-10-14T18:38:00Z",
-                    0.29133186f,
-                    0.17762049f
+                    "2023-10-14T16:21:17.4Z",
+                    "2023-10-14T17:28:23.3Z",
+                    "2023-10-14T18:34:54.8Z",
+                    0.276f,
+                    0.164f
                 ),
-                // Search starts at end of eclipse
+                // Search starts just after the eclipse
                 Arguments.of(
                     42.0,
                     -70.0,
                     "2023-10-14T18:38:00Z",
-                    "2024-04-08T18:18:00Z",
-                    "2024-04-08T19:30:00Z",
-                    "2024-04-08T20:41:00Z",
-                    0.92334f,
-                    0.91496944f
+                    "2024-04-08T18:17:29.0Z",
+                    "2024-04-08T19:30:54.2Z",
+                    "2024-04-08T20:39:51.7Z",
+                    0.912f,
+                    0.900f
                 ),
                 // Edge case - findStart used to miss this
                 Arguments.of(
                     46.125,
                     -72.0,
                     "2024-04-07T15:27:00Z",
-                    "2024-04-08T18:17:00Z",
-                    "2024-04-08T19:28:00Z",
-                    "2024-04-08T20:37:00Z",
-                    1.0519722f,
-                    1.0f
+                    "2024-04-08T18:16:51.7Z",
+                    "2024-04-08T19:29:17.8Z",
+                    "2024-04-08T20:37:54.5Z",
+                    0.997f,
+                    0.999f
                 )
             )
         }

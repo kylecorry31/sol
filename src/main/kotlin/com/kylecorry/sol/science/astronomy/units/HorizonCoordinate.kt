@@ -175,7 +175,7 @@ internal class HorizonCoordinate(paramAzimuth: Double, paramAltitude: Double) {
 
             val trueDeclination = atan2(
                 (sinDegrees(equatorial.declination) - y * sinPi) * cosDegrees(deltaAscension),
-                cosDegrees(equatorial.declination) - y * sinPi * cosDegrees(hourAngle)
+                cosDegrees(equatorial.declination) - x * sinPi * cosDegrees(hourAngle)
             ).toDegrees()
 
             return fromEquatorial(

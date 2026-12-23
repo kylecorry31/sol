@@ -244,7 +244,7 @@ internal class Moon : ICelestialLocator {
         }
 
         val intK = floor(k)
-        val remainder = k % 1
+        val remainder = k - intK
 
         return if (remainder > ending) {
             intK + 1.0 + ending

@@ -227,21 +227,11 @@ internal class SolarEclipseCalculator(
             return 0f to 0f
         }
 
-        // There is a total eclipse
-        if (isTotalEclipse(angularDistance, moonRadius, sunRadius)) {
-            // Calculate the ratio of the moon's diameter to the sun's diameter
-            val diameterRatio = (moonRadius / sunRadius).toFloat()
-
-            return if (sunRadius <= moonRadius) {
-                // The sun is smaller than the moon, so the obscuration is 1 (sun is completely obscured)
-                diameterRatio to 1f
-            } else {
-                // The sun is larger than the moon, and the moon is completely contained
-                // in the sun disk (sun is partially obscured)
-                val sunArea = PI * sunRadius * sunRadius
-                val moonArea = PI * moonRadius * moonRadius
-                diameterRatio to (moonArea / sunArea).toFloat()
-            }
+        // The overlap along the line of centers continues to change during totality.
+        val magnitude = ((sunRadius + moonRadius - angularDistance) / (2 * sunRadius)).toFloat()
+        if (angularDistance <= abs(moonRadius - sunRadius)) {
+            val obscuration = square(moonRadius / sunRadius).coerceAtMost(1.0)
+            return magnitude to obscuration.toFloat()
         }
 
         // There is a partial eclipse, the obscured area can be calculated using sectors
@@ -272,10 +262,6 @@ internal class SolarEclipseCalculator(
         // Calculate the obscuration of the sun (obscured area / sun area)
         val obscuration = totalArea / (PI * sunRadius2).toFloat()
 
-        // Calculate the magnitude based on the length of the overlap between the sun and moon disks
-        val lengthOverlap = (sunRadius + moonRadius) - abs(s + m)
-        val magnitude = (lengthOverlap / (2 * sunRadius)).toFloat()
-
         return magnitude to obscuration
     }
 
@@ -294,23 +280,6 @@ internal class SolarEclipseCalculator(
         sunRadius: Double
     ): Boolean {
         return angularDistance <= moonRadius + sunRadius
-    }
-
-    /**
-     * Check if there is a total eclipse. This is the case if the angular distance between the sun
-     * and moon is smaller than the difference of their radii.
-     *
-     * @param angularDistance The angular distance between the sun and moon.
-     * @param moonRadius The radius of the moon disk (degrees).
-     * @param sunRadius The radius of the sun disk (degrees).
-     * @return True if there is a total eclipse, false otherwise.
-     */
-    private fun isTotalEclipse(
-        angularDistance: Double,
-        moonRadius: Double,
-        sunRadius: Double
-    ): Boolean {
-        return angularDistance <= abs(moonRadius - sunRadius)
     }
 
 }
