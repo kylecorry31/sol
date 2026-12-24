@@ -244,6 +244,29 @@ object Time {
         return start.plus(Duration.between(start, end).dividedBy(2)) as T
     }
 
+    fun <T> Range<T>.duration(): Duration where T : Temporal, T : Comparable<T> {
+        return Duration.between(start, end)
+    }
+
+    /**
+     * Get the range which is centered on this time
+     * @param duration the total duration of the range
+     */
+    fun Instant.rangeAround(duration: Duration): Range<Instant> {
+        val half = duration.dividedBy(2)
+        return Range(this - half, this + half)
+    }
+
+    /**
+     * Get the range from the start of this day to the start of the next day, in the system's time zone
+     */
+    fun LocalDate.toInstantRange(): Range<Instant> {
+        return Range(
+            atStartOfDay().toZonedDateTime().toInstant(),
+            plusDays(1).atStartOfDay().toZonedDateTime().toInstant()
+        )
+    }
+
     fun ZonedDateTime.roundNearestMinute(minutes: Int = 1): ZonedDateTime {
         val seconds = this.second
         if (minutes == 1) {

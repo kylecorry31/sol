@@ -14,8 +14,10 @@ import com.kylecorry.sol.time.Time.isOlderThan
 import com.kylecorry.sol.time.Time.middle
 import com.kylecorry.sol.time.Time.plusHours
 import com.kylecorry.sol.time.Time.plusMillis
+import com.kylecorry.sol.time.Time.rangeAround
 import com.kylecorry.sol.time.Time.roundNearestMinute
 import com.kylecorry.sol.time.Time.toEpochMillis
+import com.kylecorry.sol.time.Time.toInstantRange
 import com.kylecorry.sol.time.Time.toUTC
 import com.kylecorry.sol.time.Time.toUTCLocal
 import com.kylecorry.sol.time.Time.toZonedDateTime
@@ -583,6 +585,29 @@ class TimeTest {
         val actual = Range(start, end).middle()
         val expected = zdt(2020, Month.JANUARY, 1, 12)
         assertEquals(expected, actual)
+    }
+
+    @Test
+    fun rangeDuration() {
+        val start = Instant.parse("2020-01-01T00:00:00Z")
+        val end = Instant.parse("2020-01-02T06:00:00Z")
+        assertEquals(Duration.ofHours(30), Range(start, end).duration())
+    }
+
+    @Test
+    fun rangeAround() {
+        val time = Instant.parse("2020-01-01T12:00:00Z")
+        val expected = Range(Instant.parse("2020-01-01T09:00:00Z"), Instant.parse("2020-01-01T15:00:00Z"))
+        assertEquals(expected, time.rangeAround(Duration.ofHours(6)))
+    }
+
+    @Test
+    fun toInstantRange() {
+        val expected = Range(
+            zdt(2020, Month.JANUARY, 1, 0).toInstant(),
+            zdt(2020, Month.JANUARY, 2, 0).toInstant()
+        )
+        assertEquals(expected, LocalDate.of(2020, Month.JANUARY, 1).toInstantRange())
     }
 
     @Test
