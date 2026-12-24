@@ -521,6 +521,7 @@ object Geography {
 
         val a3 = acos(-cos(a1) * cos(a2) + sin(a1) * sin(a2) * cos(angularDist))
         val angularDist13 = atan2(sin(angularDist) * sin(a1) * sin(a2), cos(a2) + cos(a1) * cos(a3))
+        val angularDist23 = atan2(sin(angularDist) * sin(a1) * sin(a2), cos(a1) + cos(a2) * cos(a3))
         val p3Lat = asin(
             sinDegrees(referenceA.latitude) * cos(angularDist13) + cosDegrees(referenceA.latitude) * sin(
                 angularDist13
@@ -536,7 +537,11 @@ object Geography {
         val normalizedLat = clamp(p3Lat.toDegrees(), -90.0, 90.0)
         val normalizedLng = wrap(p3Lng.toDegrees(), -180.0, 180.0)
 
-        if (normalizedLat.isNaN() || normalizedLng.isNaN()) {
+        // The great circles also cross on the opposite side of the globe. If that point is closer to the references,
+        // the bearings point away from each other.
+        val isOppositeCloser = angularDist13 + angularDist23 > Math.PI
+
+        if (isOppositeCloser || normalizedLat.isNaN() || normalizedLng.isNaN()) {
             return null
         }
 
