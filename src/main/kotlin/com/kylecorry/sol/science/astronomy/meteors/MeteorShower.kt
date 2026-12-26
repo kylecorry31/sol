@@ -5,7 +5,8 @@ import java.time.ZonedDateTime
 /**
  * @param rate nominal zenithal hourly rate, excluding outbursts
  * @param populationIndex relative increase in meteor counts per fainter magnitude (IMO 2026 calendar, Table 5)
- * @param geocentricVelocity speed relative to Earth in km/s, before Earth's gravity accelerates the meteoroid (IAU Meteor Data Center)
+ * @param geocentricVelocity speed relative to Earth in km/s, before Earth's gravity accelerates the meteoroid
+ * (IAU Meteor Data Center)
  */
 enum class MeteorShower(
     val solarLongitude: Float,

@@ -37,11 +37,15 @@ internal object SkyVisibility {
     }
 
     fun adjust(limit: Float, altitude: Float): Float {
-        if (altitude <= 0f) return Float.NEGATIVE_INFINITY
-        if (altitude >= 90f) return limit
-        // WHY: Kasten–Young air mass stays finite near the horizon where the secant approximation breaks down.
-        val airMass = 1f / (sinDegrees(altitude) + 0.50572f * (altitude + 6.07995f).pow(-1.6364f))
-        return limit - EXTINCTION_PER_AIR_MASS * (airMass - 1f).coerceAtLeast(0f)
+        return when {
+            altitude <= 0f -> Float.NEGATIVE_INFINITY
+            altitude >= 90f -> limit
+            else -> {
+                // WHY: Kasten–Young air mass stays finite near the horizon where the secant approximation breaks down.
+                val airMass = 1f / (sinDegrees(altitude) + 0.50572f * (altitude + 6.07995f).pow(-1.6364f))
+                limit - EXTINCTION_PER_AIR_MASS * (airMass - 1f).coerceAtLeast(0f)
+            }
+        }
     }
 
     private fun twilightBrightness(sunAltitude: Float): Float {
@@ -74,7 +78,8 @@ internal object SkyVisibility {
         val illuminance = 10f.pow(-0.4f * (3.84f + 0.026f * phaseAngle + 4e-9f * phaseAngle.pow(4)))
         val zenithDistance = 90f - moonAltitude
         val airMass = 1f / sqrt(1 - 0.96f * sinDegrees(zenithDistance).pow(2))
-        // WHY: The paper's formula applies at least 10 degrees from the moon, and the limit describes the sky away from it
+        // WHY: The paper's formula applies at least 10 degrees from the moon,
+        // and the limit describes the sky away from it
         return scattering(zenithDistance.coerceAtLeast(10f)) * illuminance * transmission(airMass) *
                 (1 - zenithAttenuation)
     }
