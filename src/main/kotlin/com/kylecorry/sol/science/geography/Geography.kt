@@ -485,7 +485,7 @@ object Geography {
             )
         )
 
-        if (Arithmetic.isZero(angularDist.toFloat())) {
+        if (Arithmetic.isZero((angularDist * EARTH_AVERAGE_RADIUS).toFloat())) {
             return null
         }
 

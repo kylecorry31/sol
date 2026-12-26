@@ -177,6 +177,19 @@ class GeographyTest {
     }
 
     @Test
+    fun triangulatesReferencesThirtyMetersApart() {
+        val west = Coordinate(42.0, -71.0)
+        val east = Coordinate(42.0, -70.999638)
+        val expected = Coordinate(42.000370, -70.999819)
+
+        val destination = Geography.triangulateDestination(west, Bearing.from(20f), east, Bearing.from(340f))
+        val self = Geography.triangulateSelf(east, Bearing.from(160f), west, Bearing.from(200f))
+
+        assertThat(destination).isNotNull().isCloseTo(expected, 0.5f)
+        assertThat(self).isNotNull().isCloseTo(expected, 0.5f)
+    }
+
+    @Test
     fun triangulateSelfReturnsNullWhenReferenceLocationsAreTheSame() {
         val location = Coordinate(40.0, 10.0)
 
