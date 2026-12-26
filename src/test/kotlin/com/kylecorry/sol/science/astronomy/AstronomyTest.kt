@@ -1196,6 +1196,74 @@ class AstronomyTest {
         assertEquals(obscuration, actual.obscuration, obscurationTolerance)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        // Dark, moonless night
+        "2026-08-13T05:00:00Z, 6.5",
+        // Full moon, 37 degrees up
+        "2026-08-28T04:00:00Z, 4.15",
+        // Twilight, sun 9 degrees below the horizon
+        "2026-08-13T00:40:00Z, 4.02",
+        // Twilight, sun less than 3 degrees below the horizon
+        "2026-08-13T00:00:00Z, 1.55",
+        // Daytime
+        "2026-08-13T16:00:00Z, -3.98",
+    )
+    fun getLimitingMagnitude(time: String, expected: Float) {
+        val actual = Astronomy.getLimitingMagnitude(Coordinate(42.36, -71.06), ZonedDateTime.parse(time))
+        assertEquals(expected, actual, 0.01f)
+    }
+
+    @Test
+    fun getLimitingMagnitudeWithLightPollution() {
+        val actual = Astronomy.getLimitingMagnitude(
+            Coordinate(42.36, -71.06),
+            ZonedDateTime.parse("2026-08-13T05:00:00Z"),
+            39f
+        )
+        assertEquals(4.14f, actual, 0.01f)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "90, 6.5",
+        "30, 6.11",
+        "0, -Infinity",
+        "-5, -Infinity",
+    )
+    fun adjustLimitingMagnitude(altitude: Float, expected: Float) {
+        assertEquals(expected, Astronomy.adjustLimitingMagnitude(6.5f, altitude), 0.01f)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        // Dark, moonless night, radiant 62 degrees up
+        "2026-08-13T08:00:00Z, 0, 86.82",
+        // Full moon, radiant 38 degrees up
+        "2026-08-28T04:00:00Z, 0, 9.75",
+        // Light pollution, radiant 62 degrees up
+        "2026-08-13T08:00:00Z, 39, 13.72",
+    )
+    fun getMeteorShowerRate(time: String, lightPollutionRatio: Float, expected: Float) {
+        val actual = Astronomy.getMeteorShowerRate(
+            MeteorShower.Perseids,
+            Coordinate(42.36, -71.06),
+            ZonedDateTime.parse(time),
+            lightPollutionRatio
+        )
+        assertEquals(expected, actual, 0.01f)
+    }
+
+    @Test
+    fun getMeteorShowerRateWhenRadiantIsBelowTheHorizon() {
+        val actual = Astronomy.getMeteorShowerRate(
+            MeteorShower.Perseids,
+            Coordinate(-54.8, -68.3),
+            ZonedDateTime.parse("2026-08-13T08:00:00Z")
+        )
+        assertEquals(0f, actual)
+    }
+
     companion object {
         @JvmStatic
         fun provideTotalLunarEclipses(): Stream<Arguments> {

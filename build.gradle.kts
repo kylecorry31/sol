@@ -10,7 +10,7 @@ plugins {
     id("dev.detekt") version "2.0.0-alpha.6"
 }
 
-val versionName = "20.1.1"
+val versionName = "20.2.0"
 
 group = "com.kylecorry"
 version = versionName

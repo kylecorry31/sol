@@ -2,6 +2,7 @@ package com.kylecorry.sol.science.astronomy
 
 import com.kylecorry.sol.math.Range
 import com.kylecorry.sol.math.trigonometry.Trigonometry.deltaAngle
+import com.kylecorry.sol.math.trigonometry.Trigonometry.sinDegrees
 import com.kylecorry.sol.science.astronomy.locators.MeteorShowerLocator
 import com.kylecorry.sol.science.astronomy.meteors.MeteorShower
 import com.kylecorry.sol.science.astronomy.meteors.MeteorShowerPeak
@@ -18,8 +19,18 @@ import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlin.math.absoluteValue
+import kotlin.math.pow
 
 internal object MeteorFacade {
+    internal fun visibleRate(
+        shower: MeteorShower,
+        radiantAltitude: Float,
+        limitingMagnitude: Float
+    ): Float {
+        val projectedRate = shower.rate * sinDegrees(radiantAltitude.coerceAtLeast(0f))
+        return projectedRate / shower.populationIndex.pow(SkyVisibility.DARK_SKY_LIMITING_MAGNITUDE - limitingMagnitude)
+    }
+
     fun getMeteorShower(location: Coordinate, date: ZonedDateTime): MeteorShowerPeak? {
         val startOfDay = ZonedDateTime.of(date.toLocalDate(), LocalTime.MIN, date.zone)
 

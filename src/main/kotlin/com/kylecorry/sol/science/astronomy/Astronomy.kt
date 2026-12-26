@@ -304,6 +304,47 @@ object Astronomy {
         return MeteorFacade.getActiveMeteorShowers(location, date)
     }
 
+    /**
+     * Approximate faintest naked-eye stellar magnitude at the zenith under clear skies.
+     * @param lightPollutionRatio artificial zenith brightness divided by natural moonless sky brightness
+     */
+    fun getLimitingMagnitude(
+        location: Coordinate,
+        time: ZonedDateTime,
+        lightPollutionRatio: Float = 0f
+    ): Float {
+        require(lightPollutionRatio.isFinite() && lightPollutionRatio >= 0f)
+        val sun = getSunPosition(time, location)
+        val moon = getMoonPosition(time, location, withParallax = true)
+        val illumination = if (moon.altitude > 0f) getMoonPhase(time).illumination else 0f
+        return SkyVisibility.limit(sun.altitude, moon.altitude, illumination, lightPollutionRatio)
+    }
+
+    /**
+     * @param limitingMagnitude zenith magnitude from getLimitingMagnitude
+     * @param altitude apparent object elevation in degrees
+     * @return adjusted magnitude or negative infinity at or below the horizon
+     */
+    fun adjustLimitingMagnitude(limitingMagnitude: Float, altitude: Float): Float {
+        return SkyVisibility.adjust(limitingMagnitude, altitude)
+    }
+
+    /**
+     * Estimated visible shower meteors per hour assuming peak activity and a clear sky.
+     * Estimates below 10 degrees radiant elevation are uncertain.
+     * @param lightPollutionRatio artificial zenith brightness divided by natural moonless sky brightness
+     */
+    fun getMeteorShowerRate(
+        shower: MeteorShower,
+        location: Coordinate,
+        time: ZonedDateTime,
+        lightPollutionRatio: Float = 0f
+    ): Float {
+        val limit = getLimitingMagnitude(location, time, lightPollutionRatio)
+        val radiant = getMeteorShowerPosition(shower, location, time.toInstant())
+        return MeteorFacade.visibleRate(shower, radiant.altitude, limit)
+    }
+
     fun getMeteorShowerPosition(
         shower: MeteorShower,
         location: Coordinate,
