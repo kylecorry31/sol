@@ -26,6 +26,11 @@ enum class MeteorShower(
     Ursids(270.5f, 10, 10, 2.8f, 33f)
 }
 
+/**
+ * @param rate the estimated visible meteors per hour
+ */
+data class MeteorShowerViewing(val time: ZonedDateTime, val rate: Float)
+
 data class MeteorShowerPeak(
     val shower: MeteorShower,
     val start: ZonedDateTime,

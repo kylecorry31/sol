@@ -1255,6 +1255,23 @@ class AstronomyTest {
     }
 
     @Test
+    fun getBestMeteorShowerViewing() {
+        val location = Coordinate(37.422, -122.084)
+        val date = ZonedDateTime.parse("2027-08-11T12:00:00-04:00")
+        // The peak is after sunrise
+        val peak = requireNotNull(Astronomy.getMeteorShower(location, date))
+
+        val best = Astronomy.getBestMeteorShowerViewing(peak, location)
+
+        val rates = generateSequence(peak.start) { it.plusMinutes(5) }.takeWhile { it <= peak.end }
+            .map { Astronomy.getMeteorShowerRate(peak.shower, location, it) }
+        assertTrue(best.time in peak.start..peak.end)
+        assertTrue(Astronomy.getSunPosition(best.time, location).altitude < 0)
+        assertEquals(Astronomy.getMeteorShowerRate(peak.shower, location, best.time), best.rate)
+        assertEquals(rates.max(), best.rate, 0.5f)
+    }
+
+    @Test
     fun getMeteorShowerRateWhenRadiantIsBelowTheHorizon() {
         val actual = Astronomy.getMeteorShowerRate(
             MeteorShower.Perseids,

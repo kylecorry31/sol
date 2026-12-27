@@ -7,6 +7,7 @@ import com.kylecorry.sol.science.astronomy.eclipse.LunarEclipseShadow
 import com.kylecorry.sol.science.astronomy.locators.Planet
 import com.kylecorry.sol.science.astronomy.meteors.MeteorShower
 import com.kylecorry.sol.science.astronomy.meteors.MeteorShowerPeak
+import com.kylecorry.sol.science.astronomy.meteors.MeteorShowerViewing
 import com.kylecorry.sol.science.astronomy.moon.MoonPhase
 import com.kylecorry.sol.science.astronomy.navigation.SkyImage
 import com.kylecorry.sol.science.astronomy.navigation.StarIdentification
@@ -343,6 +344,14 @@ object Astronomy {
         val limit = getLimitingMagnitude(location, time, lightPollutionRatio)
         val radiant = getMeteorShowerPosition(shower, location, time.toInstant())
         return MeteorFacade.visibleRate(shower, radiant.altitude, limit)
+    }
+
+    /**
+     * @param peak the night to check, as local viewing conditions can be best at another time than the peak
+     * @return when the most meteors are visible, as estimated by getMeteorShowerRate
+     */
+    fun getBestMeteorShowerViewing(peak: MeteorShowerPeak, location: Coordinate): MeteorShowerViewing {
+        return MeteorFacade.getBestViewing(peak) { getMeteorShowerRate(peak.shower, location, it) }
     }
 
     fun getMeteorShowerPosition(

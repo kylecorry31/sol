@@ -6,6 +6,7 @@ import com.kylecorry.sol.math.trigonometry.Trigonometry.sinDegrees
 import com.kylecorry.sol.science.astronomy.locators.MeteorShowerLocator
 import com.kylecorry.sol.science.astronomy.meteors.MeteorShower
 import com.kylecorry.sol.science.astronomy.meteors.MeteorShowerPeak
+import com.kylecorry.sol.science.astronomy.meteors.MeteorShowerViewing
 import com.kylecorry.sol.science.astronomy.rst.NewtonsRiseSetTransitTimeCalculator
 import com.kylecorry.sol.science.astronomy.units.CelestialObservation
 import com.kylecorry.sol.science.astronomy.units.toUniversalTime
@@ -22,6 +23,9 @@ import kotlin.math.absoluteValue
 import kotlin.math.pow
 
 internal object MeteorFacade {
+    private val VIEWING_SEARCH_INTERVAL = Duration.ofMinutes(15)
+    private val VIEWING_REFINEMENT_MINUTES = listOf(-10L, -5L, 5L, 10L)
+
     internal fun visibleRate(
         shower: MeteorShower,
         radiantAltitude: Float,
@@ -29,6 +33,19 @@ internal object MeteorFacade {
     ): Float {
         val projectedRate = shower.rate * sinDegrees(radiantAltitude.coerceAtLeast(0f))
         return projectedRate / shower.populationIndex.pow(SkyVisibility.DARK_SKY_LIMITING_MAGNITUDE - limitingMagnitude)
+    }
+
+    fun getBestViewing(peak: MeteorShowerPeak, getRate: (ZonedDateTime) -> Float): MeteorShowerViewing {
+        fun getBest(times: Sequence<ZonedDateTime>): MeteorShowerViewing {
+            return times.map { MeteorShowerViewing(it, getRate(it)) }.maxBy { it.rate }
+        }
+
+        val times = generateSequence(peak.start) { it.plus(VIEWING_SEARCH_INTERVAL) }.takeWhile { it < peak.end }
+        val best = getBest(sequenceOf(peak.peak) + times + peak.end)
+        val nearby = VIEWING_REFINEMENT_MINUTES.asSequence()
+            .map { best.time.plusMinutes(it) }
+            .filter { it in peak.start..peak.end }
+        return getBest(sequenceOf(best.time) + nearby)
     }
 
     fun getMeteorShower(location: Coordinate, date: ZonedDateTime): MeteorShowerPeak? {
