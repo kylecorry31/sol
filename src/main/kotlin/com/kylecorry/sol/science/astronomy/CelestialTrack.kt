@@ -7,6 +7,7 @@ import com.kylecorry.sol.science.astronomy.units.CelestialObservation
 import com.kylecorry.sol.units.Bearing
 import java.time.Duration
 import java.time.Instant
+import java.time.ZonedDateTime
 
 /**
  * The path of an object through the sky, which is interpolated between observations
@@ -68,6 +69,24 @@ class CelestialTrack(
                 Bearing.from(position.azimuth.value + azimuthGap * percent),
                 position.altitude + altitudeGap * percent
             )
+        }
+    }
+
+    companion object {
+        /**
+         * @param interval the time between observations
+         */
+        fun from(
+            start: ZonedDateTime,
+            end: ZonedDateTime,
+            interval: Duration,
+            getPosition: (ZonedDateTime) -> CelestialObservation
+        ): CelestialTrack {
+            val observations = generateSequence(start) { it.plus(interval) }
+                .takeWhile { it <= end }
+                .map(getPosition)
+                .toList()
+            return CelestialTrack(start.toInstant(), interval, observations)
         }
     }
 }

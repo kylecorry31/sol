@@ -40,6 +40,18 @@ class CelestialTrackTest {
     }
 
     @Test
+    fun observesAtEveryInterval() {
+        val zonedStart = start.atZone(ZoneOffset.UTC)
+
+        val track = CelestialTrack.from(zonedStart, zonedStart.plusMinutes(25), Duration.ofMinutes(10)) {
+            observation(0f, it.minute.toFloat())
+        }
+
+        assertPosition(0f, 15f, track.getPosition(minutesAfterStart(15)))
+        assertPosition(0f, 20f, track.getPosition(minutesAfterStart(25)))
+    }
+
+    @Test
     fun getPath() {
         val path = track.getPath(Range(minutesAfterStart(5), minutesAfterStart(20)))
 
