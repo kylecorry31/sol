@@ -19,6 +19,17 @@ data class Range<T : Comparable<T>>(val start: T, val end: T) {
         return Range(maxOf(start, other.start), minOf(end, other.end))
     }
 
+    /**
+     * @param ranges the ranges in order, which don't overlap each other
+     * @return the parts of this range that aren't in any of the ranges
+     */
+    fun getGaps(ranges: List<Range<T>>): List<Range<T>> {
+        val covered = ranges.filter { it.end > start && it.start < end }
+        val starts = listOf(start) + covered.map { it.end }
+        val ends = covered.map { it.start } + end
+        return starts.zip(ends).filter { (start, end) -> start < end }.map { (start, end) -> Range(start, end) }
+    }
+
     companion object {
         fun <T : Comparable<T>> intersection(
             ranges: List<Range<T>>,
