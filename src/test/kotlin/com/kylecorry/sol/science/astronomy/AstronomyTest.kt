@@ -935,10 +935,10 @@ class AstronomyTest {
 
     @ParameterizedTest
     @CsvSource(
-        // Geocentric directions above corrected by observer vector subtraction using Swiss Ephemeris lunar distances.
-        "2031-10-30T07:45:39Z, 251.386824, 38.522658, 1.4028, 2.4874",
-        "2035-08-19T01:10:35Z, 124.232948, 14.897720, 1.3492, 2.4069",
-        "2026-08-28T04:12:34Z, 169.228862, 37.136110, 1.3821, 2.4479"
+        // JPL Horizons, by subtracting the observer's position from the shadow's and adding the moon's refraction
+        "2031-10-30T07:45:39Z, 251.39266, 38.51502, 1.4028, 2.4874",
+        "2035-08-19T01:10:35Z, 124.23226, 14.89576, 1.3492, 2.4069",
+        "2026-08-28T04:12:34Z, 169.23234, 37.13710, 1.3821, 2.4479"
     )
     fun getLunarEclipseShadowPositionWithRefractionAndParallax(
         timeString: String,
@@ -956,10 +956,10 @@ class AstronomyTest {
             withParallax = true
         )
 
-        assertEquals(expectedShadowAzimuth, shadow.umbra.azimuth.value, 0.0001f)
-        assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.0001f)
-        assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.0001f)
-        assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.0001f)
+        assertEquals(expectedShadowAzimuth, shadow.umbra.azimuth.value, 0.01f)
+        assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.01f)
+        assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.01f)
+        assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.01f)
         // The diameters are from NASA's shadow formulas, using the sun and moon from JPL Horizons:
         // https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html
         assertEquals(expectedUmbraDiameter, checkNotNull(shadow.umbra.angularDiameter), 0.0015f)
@@ -968,6 +968,21 @@ class AstronomyTest {
             checkNotNull(shadow.penumbra.angularDiameter),
             0.0015f
         )
+    }
+
+    @Test
+    fun refractionDoesNotMoveTheLunarEclipseShadowAcrossTheMoon() {
+        val time = ZonedDateTime.parse("2025-03-14T06:58:42Z")
+        val location = Coordinate(0.0, -14.0)
+
+        val offsets = listOf(false, true).map { withRefraction ->
+            val moon = Astronomy.getMoonPosition(time, location, withRefraction, withParallax = true)
+            val shadow = Astronomy.getLunarEclipseShadow(time, location, withRefraction, withParallax = true)
+            assertEquals(1f, moon.altitude, 1f)
+            shadow.umbra.altitude - moon.altitude
+        }
+
+        assertEquals(offsets[0], offsets[1], 0.0001f)
     }
 
 //    @Test

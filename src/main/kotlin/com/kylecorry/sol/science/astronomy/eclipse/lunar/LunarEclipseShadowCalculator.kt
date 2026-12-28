@@ -1,5 +1,6 @@
 package com.kylecorry.sol.science.astronomy.eclipse.lunar
 
+import com.kylecorry.sol.science.astronomy.AstroUtils
 import com.kylecorry.sol.math.trigonometry.Trigonometry.normalizeAngle
 import com.kylecorry.sol.science.astronomy.eclipse.LunarEclipseShadow
 import com.kylecorry.sol.science.astronomy.locators.Moon
@@ -80,11 +81,14 @@ internal class LunarEclipseShadowCalculator {
             HorizonCoordinate.fromEquatorial(shadowCoordinates, ut, location)
         }
 
-        return if (withRefraction) {
-            position.withRefraction()
-        } else {
-            position
+        if (!withRefraction) {
+            return position
         }
+
+        // The shadow is seen on the moon, so refracting it separately would move it across the moon near the horizon
+        val moonPosition = AstroUtils.getLocation(moon, ut, location, false, withParallax, distanceToMoon)
+        val refraction = moonPosition.withRefraction().altitude - moonPosition.altitude
+        return HorizonCoordinate(position.azimuth, position.altitude + refraction)
     }
 
     private fun getShadowCoordinates(sunCoordinates: EquatorialCoordinate): EquatorialCoordinate {
