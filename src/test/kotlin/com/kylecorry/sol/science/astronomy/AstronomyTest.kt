@@ -1158,6 +1158,22 @@ class AstronomyTest {
         assertDate(expected.set, actual.set, maxDifference)
     }
 
+    @Test
+    fun solarEclipsePeaksAtSunriseWhenTheSunIsDownAtTheClosestApproach() {
+        val actual = checkNotNull(
+            Astronomy.getNextEclipse(ZonedDateTime.parse("2024-04-09T00:00:00Z"), Coordinate(42.0, -70.0), EclipseType.Solar)
+        )
+        // JPL Horizons, topocentric and airless, when the sun's center is at -0.575 degrees
+        val sunrise = ZonedDateTime.parse("2025-03-29T10:28:44Z")
+        val end = ZonedDateTime.parse("2025-03-29T11:07:11Z")
+        assertDate(sunrise, actual.start.atZone(sunrise.zone), Duration.ofSeconds(30))
+        assertDate(sunrise, actual.maximum.atZone(sunrise.zone), Duration.ofSeconds(30))
+        assertDate(end, actual.end.atZone(end.zone), Duration.ofMinutes(1))
+        // The eclipse is ending quickly at sunrise, so this is sensitive to the time
+        assertEquals(0.679f, actual.magnitude, 0.01f)
+        assertEquals(0.605f, actual.obscuration, 0.01f)
+    }
+
     data class RiseSetTransitTestInput(
         val date: LocalDate,
         val rise: LocalTime?,
@@ -1190,7 +1206,7 @@ class AstronomyTest {
 
         assertNotNull(actual)
 
-        val timeTolerance = if (type == EclipseType.Solar) Duration.ofMinutes(1) else Duration.ofMinutes(2)
+        val timeTolerance = if (type == EclipseType.Solar) Duration.ofSeconds(30) else Duration.ofMinutes(2)
         val obscurationTolerance = if (type == EclipseType.Solar) 0.003f else 0.005f
         val zone = ZonedDateTime.parse(start).zone
 
@@ -1450,7 +1466,7 @@ class AstronomyTest {
         @JvmStatic
         fun provideNextSolarEclipse(): Stream<Arguments> {
             return Stream.of(
-                // USNO local circumstances at sea level, except for the sunrise-limited case.
+                // USNO local circumstances at sea level.
                 // https://aa.usno.navy.mil/api/eclipses/solar/date?date=2000-12-25&coords=40,-100&height=0
                 Arguments.of(
                     40.0,
@@ -1502,18 +1518,6 @@ class AstronomyTest {
                     0.912f,
                     0.900f
                 ),
-                // USNO's greatest phase occurs before sunrise. Sol reports the visible peak
-                // once both apparent centers are above the horizon.
-                Arguments.of(
-                    42.0,
-                    -70.0,
-                    "2024-04-09T00:00:00Z",
-                    "2025-03-29T10:29:00Z",
-                    "2025-03-29T10:29:00Z",
-                    "2025-03-29T11:07:11Z",
-                    0.6743827f,
-                    0.6000332f
-                ),
                 Arguments.of(
                     25.28,
                     -104.12,
@@ -1522,6 +1526,67 @@ class AstronomyTest {
                     "2024-04-08T18:17:15.8Z",
                     "2024-04-08T19:39:41.8Z",
                     1.028f,
+                    1.0f
+                ),
+                // USNO, with the sun low in the sky at the start or end
+                Arguments.of(
+                    -35.0,
+                    -58.0,
+                    "2024-10-01T00:00:00Z",
+                    "2024-10-02T19:23:26.2Z",
+                    "2024-10-02T20:38:02.8Z",
+                    "2024-10-02T21:44:15.9Z",
+                    0.543f,
+                    0.428f
+                ),
+                Arguments.of(
+                    -25.0,
+                    -150.0,
+                    "2019-07-01T00:00:00Z",
+                    "2019-07-02T16:55:25.3Z",
+                    "2019-07-02T17:59:46.3Z",
+                    "2019-07-02T19:13:14.0Z",
+                    0.818f,
+                    0.779f
+                ),
+                Arguments.of(
+                    53.0,
+                    -6.0,
+                    "2017-08-01T00:00:00Z",
+                    "2017-08-21T18:38:45.3Z",
+                    "2017-08-21T19:03:33.7Z",
+                    "2017-08-21T19:27:39.0Z",
+                    0.103f,
+                    0.039f
+                ),
+                Arguments.of(
+                    -30.0,
+                    -71.0,
+                    "2019-07-01T00:00:00Z",
+                    "2019-07-02T19:22:56.1Z",
+                    "2019-07-02T20:39:29.7Z",
+                    "2019-07-02T21:46:36.1Z",
+                    1.010f,
+                    1.0f
+                ),
+                Arguments.of(
+                    48.0,
+                    -127.0,
+                    "2023-10-01T00:00:00Z",
+                    "2023-10-14T15:06:35.7Z",
+                    "2023-10-14T16:17:37.3Z",
+                    "2023-10-14T17:35:15.7Z",
+                    0.887f,
+                    0.834f
+                ),
+                Arguments.of(
+                    43.0,
+                    -5.0,
+                    "2026-08-01T00:00:00Z",
+                    "2026-08-12T17:32:02.1Z",
+                    "2026-08-12T18:28:22.7Z",
+                    "2026-08-12T19:21:13.9Z",
+                    1.014f,
                     1.0f
                 ),
 
