@@ -8,7 +8,10 @@ import com.kylecorry.sol.science.astronomy.units.toJulianCenturies
 internal object LongitudinalNutation {
 
     fun getNutationInLongitude(ut: UniversalTime): Double {
-        val julianCenturiesSinceJ2000 = ut.toJulianCenturies()
+        return getNutationInLongitude(ut.toJulianCenturies())
+    }
+
+    fun getNutationInLongitude(julianCenturiesSinceJ2000: Double): Double {
         val X0 = polynomial(julianCenturiesSinceJ2000, 297.85036, 445267.111480, -0.0019142, 1 / 189474.0)
         val X1 = polynomial(julianCenturiesSinceJ2000, 357.52772, 35999.050340, -0.0001603, -1 / 300000.0)
         val X2 = polynomial(julianCenturiesSinceJ2000, 134.96298, 477198.867398, 0.0086972, 1 / 56250.0)

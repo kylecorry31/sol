@@ -89,7 +89,7 @@ internal object AstroUtils {
         location: Coordinate
     ): Float {
         val coords = locator.getCoordinates(ut)
-        val hourAngle = coords.getHourAngle(ut.toSiderealTime().atLongitude(location.longitude)) * 15
+        val hourAngle = coords.getHourAngle(ut.toSiderealTime(coords.isApparent).atLongitude(location.longitude)) * 15
         val latitude = location.latitude
         val declination = coords.declination
         val q = atan2(

@@ -72,7 +72,7 @@ internal fun UniversalTime.toSiderealTime(apparent: Boolean = false): GreenwichS
 
     if (apparent) {
         val nutation = LongitudinalNutation.getNutationInLongitude(this)
-        val obilquity = EclipticObliquity.getTrueObliquityOfEcliptic(this)
+        val obilquity = EclipticObliquity.getMeanObliquityOfEcliptic(this)
         val deltaPsi = (nutation * cos(obilquity.toRadians())) / 15
         return GreenwichSiderealTime(gst + deltaPsi)
     }

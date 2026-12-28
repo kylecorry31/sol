@@ -84,7 +84,7 @@ class AstronomyTest {
         val date = ZonedDateTime.parse("2015-02-15T00:00:00Z")
         val position = Astronomy.getSunPosition(date, Coordinate.zero)
 
-        assertEquals(147740816f, position.distance!!.value, 1f)
+        assertEquals(147746742.89f, position.distance!!.value, 1000f)
     }
 
     @Test
@@ -298,7 +298,7 @@ class AstronomyTest {
                     LocalDateTime.of(2020, Month.AUGUST, 19, 12, 0),
                     gl,
                     "America/Danmarkshavn",
-                    LocalDateTime.of(2020, Month.AUGUST, 20, 0, 56)
+                    LocalDateTime.of(2020, Month.AUGUST, 20, 0, 56, 43)
                 ),
                 listOf(
                     LocalDateTime.of(2023, Month.AUGUST, 6, 12, 0),
@@ -420,11 +420,11 @@ class AstronomyTest {
                 LocalTime.of(1, 1),
                 LocalTime.of(7, 35)
             ),
-            // The USNO's moon is up all day, transits in the last hour, and then does not transit the next day
+            // The moon is up all day, is highest in the last hour, and then is not highest the next day
             RiseSetTransitTestInput(
                 LocalDate.of(2026, Month.DECEMBER, 23),
                 null,
-                LocalTime.of(23, 55),
+                LocalTime.of(23, 54),
                 null,
                 Coordinate(70.0, 0.0),
                 "UTC"
@@ -904,9 +904,10 @@ class AstronomyTest {
 
     @ParameterizedTest
     @CsvSource(
-        "2031-10-30T07:45:39Z, 251.38295, 39.244385, 1.3766, 2.4409",
-        "2035-08-19T01:10:35Z, 124.23559, 15.728419, 1.3636, 2.4327",
-        "2026-08-28T04:12:34Z, 169.2296, 37.858307, 1.3781, 2.4408"
+        // The directions are opposite the sun from JPL Horizons
+        "2031-10-30T07:45:39Z, 251.38882, 39.23623, 1.3766, 2.4409",
+        "2035-08-19T01:10:35Z, 124.23495, 15.72751, 1.3636, 2.4327",
+        "2026-08-28T04:12:34Z, 169.23315, 37.85861, 1.3781, 2.4408"
     )
     fun getLunarEclipseShadowPosition(
         timeString: String,
@@ -919,10 +920,10 @@ class AstronomyTest {
         val time = ZonedDateTime.parse(timeString)
         val shadow = Astronomy.getLunarEclipseShadow(time, location)
 
-        assertEquals(expectedShadowAzimuth, shadow.umbra.azimuth.value, 0.0001f)
-        assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.0001f)
-        assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.0001f)
-        assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.0001f)
+        assertEquals(expectedShadowAzimuth, shadow.umbra.azimuth.value, 0.001f)
+        assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.001f)
+        assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.001f)
+        assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.001f)
         // The diameters are from NASA's shadow formulas, using the sun and moon from JPL Horizons:
         // https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html
         assertEquals(expectedUmbraDiameter, checkNotNull(shadow.umbra.angularDiameter), 0.0015f)
@@ -956,10 +957,10 @@ class AstronomyTest {
             withParallax = true
         )
 
-        assertEquals(expectedShadowAzimuth, shadow.umbra.azimuth.value, 0.01f)
-        assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.01f)
-        assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.01f)
-        assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.01f)
+        assertEquals(expectedShadowAzimuth, shadow.umbra.azimuth.value, 0.001f)
+        assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.003f)
+        assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.001f)
+        assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.003f)
         // The diameters are from NASA's shadow formulas, using the sun and moon from JPL Horizons:
         // https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html
         assertEquals(expectedUmbraDiameter, checkNotNull(shadow.umbra.angularDiameter), 0.0015f)
@@ -1324,9 +1325,9 @@ class AstronomyTest {
                     42.0,
                     -70.0,
                     "2021-08-29T00:00:00Z",
-                    "2021-11-19T07:18:00Z",
-                    "2021-11-19T09:03:00Z",
-                    "2021-11-19T10:47:00Z",
+                    "2021-11-19T07:18:41Z",
+                    "2021-11-19T09:02:53Z",
+                    "2021-11-19T10:47:04Z",
                     0.974f,
                     0.991f
                 ),
@@ -1354,9 +1355,9 @@ class AstronomyTest {
                     42.0,
                     -70.0,
                     "2024-09-19T00:00:00Z",
-                    "2025-03-14T05:09:00Z",
-                    "2025-03-14T06:58:00Z",
-                    "2025-03-14T08:47:00Z",
+                    "2025-03-14T05:09:33Z",
+                    "2025-03-14T06:58:42Z",
+                    "2025-03-14T08:47:48Z",
                     1.178f,
                     1f
                 ),
@@ -1376,9 +1377,9 @@ class AstronomyTest {
                     42.0,
                     -70.0,
                     "2021-11-19T07:18:00Z",
-                    "2021-11-19T07:18:00Z",
-                    "2021-11-19T09:03:00Z",
-                    "2021-11-19T10:47:00Z",
+                    "2021-11-19T07:18:41Z",
+                    "2021-11-19T09:02:53Z",
+                    "2021-11-19T10:47:04Z",
                     0.974f,
                     0.991f
                 ),
@@ -1388,9 +1389,9 @@ class AstronomyTest {
                     42.0,
                     -70.0,
                     "2021-11-19T09:03:00Z",
-                    "2021-11-19T07:18:00Z",
-                    "2021-11-19T09:03:00Z",
-                    "2021-11-19T10:47:00Z",
+                    "2021-11-19T07:18:41Z",
+                    "2021-11-19T09:02:53Z",
+                    "2021-11-19T10:47:04Z",
                     0.974f,
                     0.991f
                 ),
@@ -1399,7 +1400,7 @@ class AstronomyTest {
                 Arguments.of(
                     42.0,
                     -70.0,
-                    "2021-11-19T10:47:00Z",
+                    "2021-11-19T10:48:00Z",
                     "2022-05-16T02:28:00Z",
                     "2022-05-16T04:11:00Z",
                     "2022-05-16T05:54:00Z",

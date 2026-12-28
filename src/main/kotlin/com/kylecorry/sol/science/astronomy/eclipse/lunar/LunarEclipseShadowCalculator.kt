@@ -94,7 +94,8 @@ internal class LunarEclipseShadowCalculator {
     private fun getShadowCoordinates(sunCoordinates: EquatorialCoordinate): EquatorialCoordinate {
         return EquatorialCoordinate(
             -sunCoordinates.declination,
-            normalizeAngle(sunCoordinates.rightAscension + 180)
+            normalizeAngle(sunCoordinates.rightAscension + 180),
+            sunCoordinates.isApparent
         )
     }
 

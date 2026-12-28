@@ -8,11 +8,13 @@ internal class SunTest {
 
     val sun = Sun()
 
+    // The positions are from JPL Horizons
+
     @Test
     fun getCoordinates() {
         val coords = sun.getCoordinates(UniversalTime.of(1992, 10, 13, 0, 0))
-        assertEquals(-7.785303541399693, coords.declination, 0.0001)
-        assertEquals(198.3814040423241, coords.rightAscension, 0.0001)
+        assertEquals(-7.784067162, coords.declination, 0.0003)
+        assertEquals(198.378752984, coords.rightAscension, 0.0003)
     }
 
     @Test
@@ -21,7 +23,7 @@ internal class SunTest {
         assertEquals(150915932.659f, dist.value, 1000f)
 
         val dist2 = sun.getDistance(UniversalTime.of(2015, 2, 15, 0, 0))
-        assertEquals(1.478E08f, dist2.value, 100000f)
+        assertEquals(147746742.89f, dist2.value, 1000f)
     }
 
     @Test

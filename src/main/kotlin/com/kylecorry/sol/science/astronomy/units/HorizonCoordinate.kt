@@ -108,7 +108,7 @@ internal class HorizonCoordinate(paramAzimuth: Double, paramAltitude: Double) {
         ): HorizonCoordinate {
             return fromEquatorial(
                 equatorial,
-                ut.toSiderealTime().atLongitude(coordinate.longitude),
+                ut.toSiderealTime(equatorial.isApparent).atLongitude(coordinate.longitude),
                 coordinate.latitude
             )
         }
@@ -149,7 +149,7 @@ internal class HorizonCoordinate(paramAzimuth: Double, paramAltitude: Double) {
         ): HorizonCoordinate {
             return fromEquatorial(
                 equatorial,
-                ut.toSiderealTime().atLongitude(coordinate.longitude),
+                ut.toSiderealTime(equatorial.isApparent).atLongitude(coordinate.longitude),
                 coordinate.latitude,
                 distanceToBody
             )

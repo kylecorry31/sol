@@ -84,7 +84,8 @@ internal class Moon : ICelestialLocator {
         val eclipticObliquity = EclipticObliquity.getTrueObliquityOfEcliptic(tt)
 
         return EclipticCoordinate(eclipticLatitude, apparentLongitude).toEquatorial(
-            eclipticObliquity
+            eclipticObliquity,
+            isApparent = true
         )
     }
 

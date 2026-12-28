@@ -13,7 +13,7 @@ internal class EclipticCoordinate(paramEclipticLatitude: Double, paramEclipticLo
     val eclipticLatitude = wrap(paramEclipticLatitude, -90.0, 90.0)
     val eclipticLongitude = wrap(paramEclipticLongitude, 0.0, 360.0)
 
-    fun toEquatorial(eclipticObliquity: Double): EquatorialCoordinate {
+    fun toEquatorial(eclipticObliquity: Double, isApparent: Boolean = false): EquatorialCoordinate {
         val rightAscension = atan2(
             sinDegrees(eclipticLongitude) * cosDegrees(eclipticObliquity) - tanDegrees(eclipticLatitude) * sinDegrees(
                 eclipticObliquity
@@ -27,7 +27,7 @@ internal class EclipticCoordinate(paramEclipticLatitude: Double, paramEclipticLo
             ) * sinDegrees(eclipticLongitude)
         ).toDegrees()
 
-        return EquatorialCoordinate(declination, rightAscension)
+        return EquatorialCoordinate(declination, rightAscension, isApparent)
 
     }
 

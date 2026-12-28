@@ -94,8 +94,8 @@ class AstroUtilsTest {
     @Test
     fun solarCoordinates() {
         val coords = Sun().getCoordinates(fromJulianDay(2448908.5))
-        assertEquals(-7.7853035, coords.declination, 0.0001)
-        assertEquals(198.381404, coords.rightAscension, 0.0001)
+        assertEquals(-7.784067, coords.declination, 0.0003)
+        assertEquals(198.378753, coords.rightAscension, 0.0003)
     }
 
     @Test

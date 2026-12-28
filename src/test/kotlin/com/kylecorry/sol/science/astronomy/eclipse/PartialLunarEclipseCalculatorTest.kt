@@ -34,7 +34,7 @@ class PartialLunarEclipseCalculatorTest {
         val actual = calculator.getNextEclipse(date.toInstant(), location)
 
         assertDate(
-            ZonedDateTime.of(LocalDateTime.of(2021, 11, 19, 7, 18), ZoneId.of("UTC")),
+            ZonedDateTime.of(LocalDateTime.of(2021, 11, 19, 7, 18, 41), ZoneId.of("UTC")),
             actual!!.start.atZone(ZoneId.of("UTC")),
             Duration.ofMinutes(2)
         )
