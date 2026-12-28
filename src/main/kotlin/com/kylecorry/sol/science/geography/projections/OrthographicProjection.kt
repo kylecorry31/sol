@@ -1,0 +1,130 @@
+package com.kylecorry.sol.science.geography.projections
+
+import com.kylecorry.sol.math.Vector2
+import com.kylecorry.sol.math.Vector3Precise
+import com.kylecorry.sol.units.Coordinate
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Pixel Y increases downward. Hidden points project beyond the rim, and inverse
+ * projection clamps pixels outside the disk to the horizon.
+ * @param radius projected sphere radius in pixels
+ */
+class OrthographicProjection(
+    val center: Coordinate,
+    val centerPixel: Vector2,
+    val radius: Double
+) : IMapProjection {
+    private val cx = centerPixel.x
+    private val cy = centerPixel.y
+    private val lat = Math.toRadians(center.latitude)
+    private val s = sin(lat)
+    private val c = cos(lat)
+
+    override fun toPixels(location: Coordinate) = toPixels(location.latitude, location.longitude)
+
+    override fun toPixels(latitude: Double, longitude: Double): Vector2 {
+        val phi = Math.toRadians(latitude)
+        val lambda = Math.toRadians(longitude - center.longitude)
+        return project(sin(phi), cos(phi), sin(lambda), cos(lambda), ::Vector2)
+    }
+
+    override fun toPixelsGrid(latitudes: DoubleArray, longitudes: DoubleArray): FloatArray {
+        val vertices = FloatArray(2 * latitudes.size * longitudes.size)
+        val angles = DoubleArray(longitudes.size) { Math.toRadians(longitudes[it] - center.longitude) }
+        val sinLon = DoubleArray(angles.size) { sin(angles[it]) }
+        val cosLon = DoubleArray(angles.size) { cos(angles[it]) }
+        var index = 0
+        for (latitude in latitudes) {
+            val phi = Math.toRadians(latitude)
+            val sinLat = sin(phi)
+            val cosLat = cos(phi)
+            for (col in longitudes.indices) {
+                project(sinLat, cosLat, sinLon[col], cosLon[col]) { x, y ->
+                    vertices[index++] = x
+                    vertices[index++] = y
+                }
+            }
+        }
+        return vertices
+    }
+
+    private inline fun <T> project(
+        sinLat: Double, cosLat: Double, sinLon: Double, cosLon: Double, pixel: (Float, Float) -> T
+    ): T {
+        val x = cosLat * sinLon
+        val z = cosLat * cosLon
+        val y = c * sinLat - s * z
+        val depth = s * sinLat + c * z
+        if (depth < -0.9999999999) return pixel(cx + 2 * radius.toFloat(), cy)
+        val scale = if (depth >= 0) radius else radius * (1 - depth) / sqrt(x * x + y * y)
+        return pixel((cx + scale * x).toFloat(), (cy - scale * y).toFloat())
+    }
+
+    override fun toCoordinate(pixel: Vector2): Coordinate {
+        val r = max(radius, hypot(pixel.x - cx, pixel.y - cy).toDouble())
+        val x = (pixel.x - cx) / r
+        val y = (cy - pixel.y) / r
+        val z = sqrt(max(0.0, 1 - x*x - y*y))
+        return Coordinate(
+            Math.toDegrees(asin((y*c + z*s).coerceIn(-1.0, 1.0))),
+            Coordinate.toLongitude(center.longitude + Math.toDegrees(atan2(x, z*c - y*s)))
+        )
+    }
+
+    internal fun point(location: Coordinate): Vector3Precise {
+        val phi = Math.toRadians(location.latitude)
+        val lambda = Math.toRadians(location.longitude - center.longitude)
+        val z = cos(phi) * cos(lambda)
+        return Vector3Precise(cos(phi) * sin(lambda), c * sin(phi) - s * z, s * sin(phi) + c * z)
+    }
+
+    override fun projectPath(points: List<Coordinate>): List<List<Vector2>> {
+        if (points.size < 2) return emptyList()
+        val paths = mutableListOf<List<Vector2>>()
+        var path = mutableListOf<Vector2>()
+        fun pixel(p: Vector3Precise) = Vector2((cx + radius * p.x).toFloat(), (cy - radius * p.y).toFloat())
+        fun arc(a: Vector3Precise, b: Vector3Precise) {
+            val dot = a.dot(b)
+            if ((1 - dot) * radius > 2 && dot > -0.999999999999) {
+                val mid = (a + b).normalize()
+                arc(a, mid)
+                arc(mid, b)
+            } else {
+                path.add(pixel(b))
+            }
+        }
+        var a = point(points.first())
+        for (i in 1 until points.size) {
+            val b = point(points[i])
+            if (a.z >= 0 || b.z >= 0) {
+                var start = a
+                var end = b
+                if (a.z < 0 || b.z < 0) {
+                    val t = a.z / (a.z - b.z)
+                    val crossing = a + (b - a) * t
+                    val rim = if (hypot(crossing.x, crossing.y) < 1e-12) {
+                        Vector3Precise(1.0, 0.0, 0.0)
+                    } else {
+                        crossing.normalize()
+                    }
+                    if (a.z < 0) start = rim else end = rim
+                }
+                if (path.isEmpty()) {
+                    paths.add(path)
+                    path.add(pixel(start))
+                }
+                arc(start, end)
+                if (b.z < 0) path = mutableListOf()
+            }
+            a = b
+        }
+        return paths
+    }
+}

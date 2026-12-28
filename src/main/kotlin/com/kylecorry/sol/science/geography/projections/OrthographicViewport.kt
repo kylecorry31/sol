@@ -1,0 +1,108 @@
+package com.kylecorry.sol.science.geography.projections
+
+import com.kylecorry.sol.science.geology.CoordinateBounds
+import com.kylecorry.sol.units.Coordinate
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** A rectangular view centered on the projection, with azimuth in degrees. */
+class OrthographicViewport(private val globe: OrthographicProjection, azimuth: Float = 0f) {
+    private val center = globe.center
+    private val cx = globe.centerPixel.x
+    private val cy = globe.centerPixel.y
+    private val radius = globe.radius
+    private val lat = Math.toRadians(center.latitude)
+    private val c = cos(lat)
+    private val s = sin(lat)
+    private val cornerDistance = hypot(cx.toDouble(), cy.toDouble())
+
+    private val localView = azimuth == 0f && cornerDistance < radius * c
+
+    val nearlyFlat = localView && cornerDistance < radius * c * 0.02
+
+    val bounds: CoordinateBounds by lazy { calculateBounds() }
+
+    private fun calculateBounds(): CoordinateBounds {
+        if (localView) {
+            val x = cx / radius
+            val y = cy / radius
+            val corner = sqrt(1 - x*x - y*y)
+            val mid = sqrt(1 - y*y)
+            val span = Math.toDegrees(atan2(x, corner * c - y * abs(s)))
+            val north = asin(y * c + max(mid * s, corner * s))
+            val south = asin(-y * c + min(mid * s, corner * s))
+            return CoordinateBounds(
+                Math.toDegrees(north),
+                Coordinate.toLongitude(center.longitude + span),
+                Math.toDegrees(south),
+                Coordinate.toLongitude(center.longitude - span)
+            )
+        }
+        val angle = asin((hypot(cx, cy) / radius).coerceAtMost(1.0))
+        val delta = Math.toDegrees(angle)
+        val full = abs(lat) + angle >= PI / 2
+        val span = if (full) 180.0 else Math.toDegrees(asin(sin(angle) / c))
+        return CoordinateBounds(
+            min(90.0, center.latitude + delta),
+            if (full) 180.0 else Coordinate.toLongitude(center.longitude + span),
+            max(-90.0, center.latitude - delta),
+            if (full) -180.0 else Coordinate.toLongitude(center.longitude - span)
+        )
+    }
+
+    private val rotation = Math.toRadians(azimuth.toDouble())
+    private val cr = cos(rotation)
+    private val sr = sin(rotation)
+    fun isVisible(location: Coordinate): Boolean {
+        val p = globe.point(location)
+        return p.z >= 0 && abs(p.x * cr - p.y * sr) * radius <= cx &&
+            abs(p.y * cr + p.x * sr) * radius <= cy
+    }
+
+    private inner class Plane(east: Double, north: Double, forward: Double, val limit: Double) {
+        val vertical = north * c + forward * s
+        private val horizontal = forward * c - north * s
+        val length = hypot(horizontal, east)
+        val longitude = Math.toDegrees(atan2(east, horizontal)) + center.longitude
+    }
+
+    private val planes = buildList {
+        add(Plane(0.0, 0.0, 1.0, 0.0))
+        if (radius > cx) {
+            add(Plane(cr, -sr, 0.0, -cx / radius))
+            add(Plane(-cr, sr, 0.0, -cx / radius))
+        }
+        if (radius > cy) {
+            add(Plane(sr, cr, 0.0, -cy / radius))
+            add(Plane(-sr, -cr, 0.0, -cy / radius))
+        }
+    }
+
+    fun intersects(area: CoordinateBounds): Boolean {
+        val north = Math.toRadians(area.north)
+        val south = Math.toRadians(area.south)
+        val halfSpan = area.widthDegrees() / 2
+        val middle = area.west + halfSpan
+        val sn = sin(north)
+        val cn = cos(north)
+        val ss = sin(south)
+        val cs = cos(south)
+        for (plane in planes) {
+            val delta = abs(Coordinate.toLongitude(middle - plane.longitude))
+            val b = plane.length * cos(Math.toRadians(max(0.0, delta - halfSpan)))
+            val a = plane.vertical
+            val threshold = plane.limit - 1e-12
+            if (a * sn + b * cn >= threshold || a * ss + b * cs >= threshold) continue
+            if (b <= 0 || atan2(a, b) !in south..north) return false
+        }
+        return true
+    }
+}

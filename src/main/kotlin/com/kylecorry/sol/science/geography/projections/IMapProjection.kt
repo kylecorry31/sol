@@ -23,6 +23,9 @@ interface IMapProjection {
         return pixels
     }
 
+    /** Each returned segment can be drawn without connecting it to the next. */
+    fun projectPath(points: List<Coordinate>): List<List<Vector2>> = listOf(points.map { toPixels(it) })
+
     fun toCoordinate(pixel: Vector2): Coordinate
 
 }
