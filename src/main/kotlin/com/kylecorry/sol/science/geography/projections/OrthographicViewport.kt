@@ -30,6 +30,11 @@ class OrthographicViewport(private val globe: OrthographicProjection, azimuth: F
 
     val bounds: CoordinateBounds by lazy { calculateBounds() }
 
+    /** Areas which together cover everything visible, some of which may extend past the view. */
+    val visibleRegions: List<CoordinateBounds> by lazy {
+        if (nearlyFlat) listOf(bounds) else mergeRows((0 until GRID_ROWS).map(::getVisibleRuns))
+    }
+
     private fun calculateBounds(): CoordinateBounds {
         if (localView) {
             val x = cx / radius
@@ -87,6 +92,10 @@ class OrthographicViewport(private val globe: OrthographicProjection, azimuth: F
     }
 
     fun intersects(area: CoordinateBounds): Boolean {
+        return area.south <= bounds.north && area.north >= bounds.south && isInsidePlanes(area)
+    }
+
+    private fun isInsidePlanes(area: CoordinateBounds): Boolean {
         val north = Math.toRadians(area.north)
         val south = Math.toRadians(area.south)
         val halfSpan = area.widthDegrees() / 2
@@ -104,5 +113,49 @@ class OrthographicViewport(private val globe: OrthographicProjection, azimuth: F
             if (b <= 0 || atan2(a, b) !in south..north) return false
         }
         return true
+    }
+
+    private fun getVisibleRuns(row: Int): List<CoordinateBounds> {
+        val runs = mutableListOf<CoordinateBounds>()
+        var isRunOpen = false
+        for (column in 0 until GRID_COLUMNS) {
+            val cell = getCell(row, column)
+            val isCellVisible = intersects(cell)
+            when {
+                isCellVisible && isRunOpen -> runs[runs.lastIndex] = runs.last().copy(east = cell.east)
+                isCellVisible -> runs.add(cell)
+            }
+            isRunOpen = isCellVisible
+        }
+        return runs
+    }
+
+    private fun getCell(row: Int, column: Int): CoordinateBounds {
+        val cellHeight = bounds.heightDegrees() / GRID_ROWS
+        return CoordinateBounds(
+            bounds.north - row * cellHeight,
+            getColumnEdge(column + 1),
+            bounds.north - (row + 1) * cellHeight,
+            getColumnEdge(column)
+        )
+    }
+
+    private fun getColumnEdge(column: Int): Double {
+        if (column == GRID_COLUMNS) return bounds.east
+        return Coordinate.toLongitude(bounds.west + column * bounds.widthDegrees() / GRID_COLUMNS)
+    }
+
+    private fun mergeRows(rows: List<List<CoordinateBounds>>): List<CoordinateBounds> {
+        val merged = mutableListOf<CoordinateBounds>()
+        for (run in rows.flatten()) {
+            val above = merged.indexOfLast { it.south == run.north && it.east == run.east && it.west == run.west }
+            if (above < 0) merged.add(run) else merged[above] = merged[above].copy(south = run.south)
+        }
+        return merged
+    }
+
+    private companion object {
+        const val GRID_COLUMNS = 32
+        const val GRID_ROWS = 16
     }
 }
