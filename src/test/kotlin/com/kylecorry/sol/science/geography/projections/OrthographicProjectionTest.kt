@@ -3,9 +3,14 @@ package com.kylecorry.sol.science.geography.projections
 import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.science.geology.CoordinateBounds
 import com.kylecorry.sol.units.Coordinate
+import kotlin.math.acos
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -57,5 +62,30 @@ class OrthographicProjectionTest {
                 assertEquals(point.y, grid[i++])
             }
         }
+    }
+
+    @Test
+    fun foreshorteningMatchesProjectedDistances() {
+        val projection = globe()
+        for (location in listOf(Coordinate(0.0, 60.0), Coordinate(-45.0, 0.0), Coordinate(30.0, -50.0))) {
+            val anchor = projection.toPixels(location)
+            val foreshortening = checkNotNull(projection.getForeshortening(anchor))
+            val radial = Math.toRadians(foreshortening.angle.toDouble())
+            val dx = anchor.x - projection.centerPixel.x
+            val dy = anchor.y - projection.centerPixel.y
+            assertEquals(0.0, dx * sin(radial) - dy * cos(radial), 0.001)
+            assertTrue(dx * cos(radial) + dy * sin(radial) > 0)
+            val angleFromCenter = acos(cos(Math.toRadians(location.latitude)) * cos(Math.toRadians(location.longitude)))
+            assertEquals(cos(angleFromCenter), foreshortening.scale.toDouble(), 0.00001)
+        }
+    }
+
+    @Test
+    fun foreshorteningOnlyExistsOnTheDisk() {
+        val projection = globe()
+        val radius = projection.radius.toFloat()
+        assertEquals(1f, projection.getForeshortening(projection.centerPixel)?.scale)
+        assertNotNull(projection.getForeshortening(Vector2(500f + radius - 1, 900f)))
+        assertNull(projection.getForeshortening(Vector2(500f + radius + 1, 900f)))
     }
 }

@@ -78,6 +78,15 @@ class OrthographicProjection(
         )
     }
 
+    /** Returns null if the pixel is outside of the disk. */
+    fun getForeshortening(pixel: Vector2): Foreshortening? {
+        val x = (pixel.x - cx) / radius
+        val y = (pixel.y - cy) / radius
+        val depthSquared = 1 - x * x - y * y
+        if (depthSquared < 0) return null
+        return Foreshortening(Math.toDegrees(atan2(y, x)).toFloat(), sqrt(depthSquared).toFloat())
+    }
+
     internal fun point(location: Coordinate): Vector3Precise {
         val phi = Math.toRadians(location.latitude)
         val lambda = Math.toRadians(location.longitude - center.longitude)
@@ -128,3 +137,10 @@ class OrthographicProjection(
         }
     }
 }
+
+/**
+ * How a small shape lying on the globe is squashed when projected.
+ * @param angle the pixel direction it is squashed in, in degrees clockwise from the positive X axis
+ * @param scale the projected size in that direction relative to its true size, from 0 to 1
+ */
+data class Foreshortening(val angle: Float, val scale: Float)
