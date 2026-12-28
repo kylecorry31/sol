@@ -42,8 +42,7 @@ internal object EclipticObliquity {
         val X4 = polynomial(julianCenturiesSinceJ2000, 125.04452, -1934.136261, 0.0020708, 1 / 450000.0)
 
         var nutation = 0.0
-        val table = LongitudinalNutation.table3()
-        for (row in table) {
+        for (row in LongitudinalNutation.table3) {
             val angle = row[0] * X0 + row[1] * X1 + row[2] * X2 + row[3] * X3 + row[4] * X4
             nutation += (row[7] + row[8] * julianCenturiesSinceJ2000) * cosDegrees(angle)
         }
