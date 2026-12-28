@@ -1,6 +1,7 @@
 package com.kylecorry.sol.science.astronomy
 
 import com.kylecorry.sol.math.MathExtensions.toDegrees
+import com.kylecorry.sol.math.Vector3Precise
 import com.kylecorry.sol.math.trigonometry.Trigonometry.cosDegrees
 import com.kylecorry.sol.math.trigonometry.Trigonometry.sinDegrees
 import com.kylecorry.sol.math.trigonometry.Trigonometry.tanDegrees
@@ -80,6 +81,21 @@ internal object AstroUtils {
             location,
             withRefraction,
             parallaxDistance
+        )
+    }
+
+    /**
+     * Get the ECEF position of a celestial body in meters.
+     */
+    fun getECEF(locator: ICelestialLocator, ut: UniversalTime): Vector3Precise {
+        val coordinates = locator.getCoordinates(ut)
+        val distance = checkNotNull(locator.getDistance(ut)).meters().value.toDouble()
+        val hourAngle = coordinates.getHourAngle(ut.toSiderealTime(coordinates.isApparent)) * 15
+        val equatorialDistance = distance * cosDegrees(coordinates.declination)
+        return Vector3Precise(
+            equatorialDistance * cosDegrees(hourAngle),
+            -equatorialDistance * sinDegrees(hourAngle),
+            distance * sinDegrees(coordinates.declination)
         )
     }
 

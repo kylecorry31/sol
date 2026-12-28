@@ -1,6 +1,7 @@
 package com.kylecorry.sol.science.astronomy
 
 import com.kylecorry.sol.math.Range
+import com.kylecorry.sol.math.Vector3Precise
 import com.kylecorry.sol.science.astronomy.eclipse.Eclipse
 import com.kylecorry.sol.science.astronomy.eclipse.EclipseType
 import com.kylecorry.sol.science.astronomy.eclipse.LunarEclipseShadow
@@ -50,6 +51,24 @@ object Astronomy {
         withParallax: Boolean = false
     ): CelestialObservation {
         return SunFacade.getSunPosition(time, location, withRefraction, withParallax)
+    }
+
+    /**
+     * Get the position of the sun relative to the center of the Earth.
+     * @param time the time
+     * @return the ECEF position in meters
+     */
+    fun getSunECEF(time: ZonedDateTime): Vector3Precise {
+        return SunFacade.getSunECEF(time)
+    }
+
+    /**
+     * Get the position of the moon relative to the center of the Earth.
+     * @param time the time
+     * @return the ECEF position in meters
+     */
+    fun getMoonECEF(time: ZonedDateTime): Vector3Precise {
+        return MoonFacade.getMoonECEF(time)
     }
 
     /**

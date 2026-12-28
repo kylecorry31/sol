@@ -1,6 +1,7 @@
 package com.kylecorry.sol.science.astronomy
 
 import com.kylecorry.sol.math.Range
+import com.kylecorry.sol.math.Vector3Precise
 import com.kylecorry.sol.math.trigonometry.Trigonometry.deltaAngle
 import com.kylecorry.sol.math.trigonometry.Trigonometry.sinDegrees
 import com.kylecorry.sol.science.astronomy.locators.Sun
@@ -64,6 +65,10 @@ internal object SunFacade {
             diameter.toFloat(),
             distance = distance
         )
+    }
+
+    fun getSunECEF(time: ZonedDateTime): Vector3Precise {
+        return AstroUtils.getECEF(sun, time.toUniversalTime())
     }
 
     fun getNextSunset(

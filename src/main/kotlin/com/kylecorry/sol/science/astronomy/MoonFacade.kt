@@ -1,6 +1,7 @@
 package com.kylecorry.sol.science.astronomy
 
 import com.kylecorry.sol.math.Range
+import com.kylecorry.sol.math.Vector3Precise
 import com.kylecorry.sol.science.astronomy.locators.Moon
 import com.kylecorry.sol.science.astronomy.moon.MoonPhase
 import com.kylecorry.sol.science.astronomy.moon.MoonTruePhase
@@ -69,6 +70,10 @@ internal object MoonFacade {
             diameter.toFloat(),
             distance = distance
         )
+    }
+
+    fun getMoonECEF(time: ZonedDateTime): Vector3Precise {
+        return AstroUtils.getECEF(moon, time.toUniversalTime())
     }
 
     fun getNextMoonset(

@@ -10,13 +10,9 @@ import com.kylecorry.sol.math.trigonometry.Trigonometry.sinDegrees
 import com.kylecorry.sol.math.trigonometry.Trigonometry.tanDegrees
 import com.kylecorry.sol.units.Coordinate
 import com.kylecorry.sol.units.Distance
-import com.kylecorry.sol.units.DistanceUnits
 import kotlin.math.acos
 import kotlin.math.asin
-import kotlin.math.atan
 import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
 
 internal class HorizonCoordinate(paramAzimuth: Double, paramAltitude: Double) {
 
@@ -161,12 +157,12 @@ internal class HorizonCoordinate(paramAzimuth: Double, paramAltitude: Double) {
             latitude: Double,
             distanceToBody: Distance
         ): HorizonCoordinate {
-            val sinPi = 6378.14 / distanceToBody.convertTo(DistanceUnits.Kilometers).value
+            val sinPi = ObserverLatitude.EQUATORIAL_RADIUS / distanceToBody.meters().value
             val hourAngle = equatorial.getHourAngle(siderealTime) * 15
 
-            val u = atan(0.99664719 * tanDegrees(latitude))
-            val x = cos(u) // factor in elevation
-            val y = 0.99664719 * sin(u) // factor in elevation
+            val observer = ObserverLatitude(latitude)
+            val x = observer.axisDistance / ObserverLatitude.EQUATORIAL_RADIUS // factor in elevation
+            val y = observer.height / ObserverLatitude.EQUATORIAL_RADIUS // factor in elevation
 
             val deltaAscension = atan2(
                 -x * sinPi * sinDegrees(hourAngle),
