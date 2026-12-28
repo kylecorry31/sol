@@ -153,6 +153,42 @@ internal class CoordinateBoundsTest {
         @JvmStatic
         fun provideIntersects(): Stream<Arguments> {
             return Stream.of(
+                Arguments.of(
+                    CoordinateBounds(10.0, 180.0, -10.0, 170.0),
+                    CoordinateBounds(5.0, -170.0, -5.0, -180.0),
+                    true
+                ),
+                Arguments.of(
+                    CoordinateBounds(10.0, 45.0, -10.0, -45.0),
+                    CoordinateBounds(5.0, 90.0, -5.0, -90.0),
+                    true
+                ),
+                Arguments.of(
+                    CoordinateBounds(10.0, 50.0, -10.0, -50.0),
+                    CoordinateBounds(5.0, 100.0, -5.0, -100.0),
+                    true
+                ),
+                Arguments.of(
+                    CoordinateBounds(10.0, 145.0, -10.0, -145.0),
+                    CoordinateBounds(5.0, 90.0, -5.0, -90.0),
+                    true
+                ),
+                Arguments.of(
+                    CoordinateBounds(10.0, 145.0, -10.0, -145.0),
+                    CoordinateBounds(5.0, 147.0, -5.0, 146.0),
+                    false
+                ),
+                Arguments.of(
+                    CoordinateBounds(10.0, 145.0, -10.0, -145.0),
+                    CoordinateBounds(5.0, 1.0, -5.0, 0.0),
+                    true
+                ),
+                Arguments.of(
+                    CoordinateBounds(10.0, 180.0, -10.0, -180.0),
+                    CoordinateBounds(5.0, 90.0, -5.0, -90.0),
+                    true
+                ),
+
                 // Basic non-wrap overlap
                 Arguments.of(
                     CoordinateBounds(10.0, 10.0, 0.0, 0.0),
@@ -366,6 +402,24 @@ internal class CoordinateBoundsTest {
         @JvmStatic
         fun provideFrom(): Stream<Arguments> {
             return Stream.of(
+                Arguments.of(
+                    (-90..90 step 10).map { Coordinate(5.0, it.toDouble()) },
+                    true,
+                    CoordinateBounds(5.0, 90.0, 5.0, -90.0)
+                ),
+
+                Arguments.of(
+                    (-120..120 step 10).map { Coordinate(5.0, it.toDouble()) },
+                    true,
+                    CoordinateBounds(5.0, 120.0, 5.0, -120.0)
+                ),
+
+                Arguments.of(
+                    (20..280 step 10).map { Coordinate(5.0, Coordinate.toLongitude(it.toDouble())) },
+                    true,
+                    CoordinateBounds(5.0, -80.0, 5.0, 20.0)
+                ),
+
                 // Full world exact extremes with check enabled
                 Arguments.of(
                     listOf(

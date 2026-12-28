@@ -1,7 +1,6 @@
 package com.kylecorry.sol.science.geology
 
 import com.kylecorry.sol.math.arithmetic.Arithmetic.isCloseTo
-import com.kylecorry.sol.math.trigonometry.Trigonometry.deltaAngle
 import com.kylecorry.sol.units.Bearing
 import com.kylecorry.sol.units.CompassDirection
 import com.kylecorry.sol.units.Coordinate
@@ -97,7 +96,8 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
         } else if (west > east) {
             longitude >= west || longitude <= east
         } else {
-            longitude in west..east
+            longitude in west..east || (longitude == -180.0 && east == 180.0) ||
+                    (longitude == 180.0 && west == -180.0)
         }
     }
 
@@ -110,17 +110,8 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
     }
 
     fun intersects(other: CoordinateBounds): Boolean {
-        if (south > other.north || other.south > north) {
-            return false
-        }
-
-        val union = from(
-            listOf(
-                northEast, northWest, southEast, southWest,
-                other.northEast, other.northWest, other.southEast, other.southWest
-            )
-        )
-        return union.widthDegrees() <= (widthDegrees() + other.widthDegrees())
+        return south <= other.north && other.south <= north &&
+                (containsLongitude(other.west) || other.containsLongitude(west))
     }
 
     fun grow(percent: Float): CoordinateBounds {
@@ -164,8 +155,7 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
         }
 
         fun from(points: List<Coordinate>, checkForFullWorld: Boolean = true): CoordinateBounds {
-            val west = getWestLongitudeBound(points) ?: return empty
-            val east = getEastLongitudeBound(points) ?: return empty
+            val (west, east) = getLongitudeBounds(points) ?: return empty
             val north = getNorthLatitudeBound(points) ?: return empty
             val south = getSouthLatitudeBound(points) ?: return empty
 
@@ -186,24 +176,27 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
         }
 
 
-        private fun getWestLongitudeBound(locations: List<Coordinate>): Double? {
-            val first = locations.firstOrNull() ?: return null
-            return locations.minByOrNull {
-                deltaAngle(
-                    first.longitude + 180,
-                    it.longitude + 180
-                )
-            }?.longitude
-        }
+        /**
+         * The points are on a circle, so the bounds are everything except the widest gap between them.
+         */
+        private fun getLongitudeBounds(points: List<Coordinate>): Pair<Double, Double>? {
+            if (points.isEmpty()) return null
+            val longitudes = DoubleArray(points.size) { points[it].longitude }
+            longitudes.sort()
 
-        private fun getEastLongitudeBound(locations: List<Coordinate>): Double? {
-            val first = locations.firstOrNull() ?: return null
-            return locations.maxByOrNull {
-                deltaAngle(
-                    first.longitude + 180,
-                    it.longitude + 180
-                )
-            }?.longitude
+            var west = longitudes.first()
+            var east = longitudes.last()
+            var widestGap = west + 360 - east
+            for (i in 1 until longitudes.size) {
+                val gap = longitudes[i] - longitudes[i - 1]
+                if (gap > widestGap || (gap == widestGap && gap < 180.0)) {
+                    widestGap = gap
+                    west = longitudes[i]
+                    east = longitudes[i - 1]
+                }
+            }
+            if (west == 180.0 && east == -180.0) return east to east
+            return west to east
         }
 
         private fun getSouthLatitudeBound(locations: List<Coordinate>): Double? {
