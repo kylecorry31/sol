@@ -12,7 +12,6 @@ import com.kylecorry.sol.science.astronomy.AstroUtils
 import com.kylecorry.sol.science.astronomy.RiseSetTransitTimes
 import com.kylecorry.sol.science.astronomy.corrections.EclipticObliquity
 import com.kylecorry.sol.science.astronomy.corrections.LongitudinalNutation
-import com.kylecorry.sol.science.astronomy.corrections.TerrestrialTime
 import com.kylecorry.sol.science.astronomy.locators.ICelestialLocator
 import com.kylecorry.sol.science.astronomy.units.EquatorialCoordinate
 import com.kylecorry.sol.science.astronomy.units.GreenwichSiderealTime
@@ -209,7 +208,6 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
         distances: Triple<Distance, Distance, Distance>?
     ): Triple<Double, Double, Double>? {
         val apparentSidereal = getApparentSiderealTime(ut)
-        val deltaT = TerrestrialTime.getDeltaT(ut.year)
         val hourAngle = getHourAngle(standardAltitude, location, coordinates.second) ?: return null
         check(hourAngle in 0.0..180.0) { "Hour angle is invalid" }
 
@@ -226,7 +224,6 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
             val transitDayFractionAdjustment = getTransitAdjustment(
                 apparentSidereal,
                 transitDayFraction,
-                deltaT,
                 coordinates,
                 location
             )
@@ -234,7 +231,6 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
             val riseDayFractionAdjustment = getRiseSetAdjustment(
                 apparentSidereal,
                 riseDayFraction,
-                deltaT,
                 coordinates,
                 distances,
                 date,
@@ -245,7 +241,6 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
             val setDayFractionAdjustment = getRiseSetAdjustment(
                 apparentSidereal,
                 setDayFraction,
-                deltaT,
                 coordinates,
                 distances,
                 date,
@@ -305,24 +300,15 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
         return wrap(acos(cosineHourAngle).toDegrees(), 0.0, 180.0)
     }
 
-    private fun getTerrestrialDayFraction(
-        universalDayFraction: Double,
-        deltaTSeconds: Double
-    ): Double {
-        return universalDayFraction + deltaTSeconds / 86400
-    }
-
     private fun getTransitAdjustment(
         apparentSiderealDegrees: Double,
         dayFraction: Double,
-        deltaTSeconds: Double,
         coordinates: Triple<EquatorialCoordinate, EquatorialCoordinate, EquatorialCoordinate>,
         location: Coordinate
     ): Double {
         val siderealTime = getGreenwichSiderealTime(apparentSiderealDegrees, dayFraction)
-        val terrestrialDayFraction = getTerrestrialDayFraction(dayFraction, deltaTSeconds)
         val interpolatedCoordinate = interpolateCoordinate(
-            terrestrialDayFraction,
+            dayFraction,
             coordinates.first,
             coordinates.second,
             coordinates.third
@@ -335,7 +321,6 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
     private fun getRiseSetAdjustment(
         apparentSiderealDegrees: Double,
         dayFraction: Double,
-        deltaTSeconds: Double,
         coordinates: Triple<EquatorialCoordinate, EquatorialCoordinate, EquatorialCoordinate>,
         distances: Triple<Distance, Distance, Distance>?,
         date: java.time.LocalDate,
@@ -344,16 +329,15 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
         standardAltitudeDegrees: Double,
     ): Double {
         val siderealTime = getGreenwichSiderealTime(apparentSiderealDegrees, dayFraction)
-        val terrestrialDayFraction = getTerrestrialDayFraction(dayFraction, deltaTSeconds)
         val interpolatedCoordinate = interpolateCoordinate(
-            terrestrialDayFraction,
+            dayFraction,
             coordinates.first,
             coordinates.second,
             coordinates.third
         )
         val interpolatedDistance =
             distances?.let {
-                interpolateDistance(terrestrialDayFraction, it.first, it.second, it.third)
+                interpolateDistance(dayFraction, it.first, it.second, it.third)
             }
         val hourAngleDegrees =
             interpolatedCoordinate.getHourAngle(siderealTime.atLongitude(location.longitude)) * 15
