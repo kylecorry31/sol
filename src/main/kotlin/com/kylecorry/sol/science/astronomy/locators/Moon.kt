@@ -163,9 +163,9 @@ internal class Moon : ICelestialLocator {
         distance: Distance? = null
     ): Double {
         val distanceKm = (distance ?: getDistance(ut)).convertTo(DistanceUnits.Kilometers).value
-        val s = 358743400 / distanceKm
+        val s = 358473400 / distanceKm
         val sinPi = 6378.14 / distanceKm
-        val h = AstroUtils.getAltitude(this, ut, location, true).toDouble()
+        val h = AstroUtils.getAltitude(this, ut, location).toDouble()
         return (s * (1 + sinDegrees(h) * sinPi)) * 0.000277778 * 2
     }
 

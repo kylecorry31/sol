@@ -94,7 +94,7 @@ class AstronomyTest {
             Coordinate.zero
         )
 
-        assertEquals(0.529422f, position.angularDiameter!!, 0.0001f)
+        assertEquals(0.528905f, position.angularDiameter!!, 0.0002f)
     }
 
     @ParameterizedTest
@@ -904,9 +904,9 @@ class AstronomyTest {
 
     @ParameterizedTest
     @CsvSource(
-        "2031-10-30T07:45:39Z, 251.38295, 39.244385, 1.37678, 2.4432278",
-        "2035-08-19T01:10:35Z, 124.23559, 15.728419, 1.3635244, 2.4342468",
-        "2026-08-28T04:12:34Z, 169.2296, 37.858307, 1.378456, 2.4430807"
+        "2031-10-30T07:45:39Z, 251.38295, 39.244385, 1.3766, 2.4409",
+        "2035-08-19T01:10:35Z, 124.23559, 15.728419, 1.3636, 2.4327",
+        "2026-08-28T04:12:34Z, 169.2296, 37.858307, 1.3781, 2.4408"
     )
     fun getLunarEclipseShadowPosition(
         timeString: String,
@@ -923,20 +923,22 @@ class AstronomyTest {
         assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.0001f)
         assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.0001f)
         assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.0001f)
-        assertEquals(expectedUmbraDiameter, checkNotNull(shadow.umbra.angularDiameter), 0.0001f)
+        // The diameters are from NASA's shadow formulas, using the sun and moon from JPL Horizons:
+        // https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html
+        assertEquals(expectedUmbraDiameter, checkNotNull(shadow.umbra.angularDiameter), 0.0015f)
         assertEquals(
             expectedPenumbraDiameter,
             checkNotNull(shadow.penumbra.angularDiameter),
-            0.0001f
+            0.0015f
         )
     }
 
     @ParameterizedTest
     @CsvSource(
         // Geocentric directions above corrected by observer vector subtraction using Swiss Ephemeris lunar distances.
-        "2031-10-30T07:45:39Z, 251.386824, 38.522658, 1.402901, 2.489582",
-        "2035-08-19T01:10:35Z, 124.232948, 14.897720, 1.3494445, 2.4091105",
-        "2026-08-28T04:12:34Z, 169.228862, 37.136110, 1.3822962, 2.449887"
+        "2031-10-30T07:45:39Z, 251.386824, 38.522658, 1.4028, 2.4874",
+        "2035-08-19T01:10:35Z, 124.232948, 14.897720, 1.3492, 2.4069",
+        "2026-08-28T04:12:34Z, 169.228862, 37.136110, 1.3821, 2.4479"
     )
     fun getLunarEclipseShadowPositionWithRefractionAndParallax(
         timeString: String,
@@ -958,11 +960,13 @@ class AstronomyTest {
         assertEquals(expectedShadowAltitude, shadow.umbra.altitude, 0.0001f)
         assertEquals(expectedShadowAzimuth, shadow.penumbra.azimuth.value, 0.0001f)
         assertEquals(expectedShadowAltitude, shadow.penumbra.altitude, 0.0001f)
-        assertEquals(expectedUmbraDiameter, checkNotNull(shadow.umbra.angularDiameter), 0.0001f)
+        // The diameters are from NASA's shadow formulas, using the sun and moon from JPL Horizons:
+        // https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html
+        assertEquals(expectedUmbraDiameter, checkNotNull(shadow.umbra.angularDiameter), 0.0015f)
         assertEquals(
             expectedPenumbraDiameter,
             checkNotNull(shadow.penumbra.angularDiameter),
-            0.0001f
+            0.0015f
         )
     }
 

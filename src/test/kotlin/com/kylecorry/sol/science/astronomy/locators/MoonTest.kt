@@ -10,8 +10,9 @@ internal class MoonTest {
 
     @Test
     fun getAngularDiameter() {
+        // JPL Horizons from 0, 0, which uses a slightly smaller moon
         val diameter = moon.getAngularDiameter(UniversalTime.of(2015, 2, 15, 0, 0))
-        Assertions.assertEquals(0.529422, diameter, 0.0001)
+        Assertions.assertEquals(0.528905, diameter, 0.0002)
     }
 
 }
