@@ -22,11 +22,14 @@ class CylindricalEquidistantProjection(private val scale: Float = 1f) : IMapProj
         return toPixels(location.latitude, location.longitude)
     }
 
-    override fun toPixels(latitude: Double, longitude: Double): Vector2 {
-        val x = longitude.toRadians() * scale
-        val y = latitude.toRadians() * scale
-        return Vector2(x.toFloat(), y.toFloat())
-    }
+    override fun toPixels(latitude: Double, longitude: Double) = Vector2(projectX(longitude), projectY(latitude))
+
+    override fun toPixelsGrid(latitudes: DoubleArray, longitudes: DoubleArray) =
+        cylindricalGrid(latitudes, longitudes, ::projectX, ::projectY)
+
+    private fun projectX(longitude: Double) = (scale * longitude.toRadians()).toFloat()
+
+    private fun projectY(latitude: Double) = (scale * latitude.toRadians()).toFloat()
 
     companion object {
         fun getScaleForLatitude(latitude: Double): Float {

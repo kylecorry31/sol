@@ -9,6 +9,40 @@ interface IMapProjection {
 
     fun toPixels(latitude: Double, longitude: Double): Vector2
 
+    /** Returns interleaved X,Y pairs, one row per latitude in the supplied longitude order. */
+    fun toPixelsGrid(latitudes: DoubleArray, longitudes: DoubleArray): FloatArray {
+        val pixels = FloatArray(2 * latitudes.size * longitudes.size)
+        var index = 0
+        for (latitude in latitudes) {
+            for (longitude in longitudes) {
+                val point = toPixels(latitude, longitude)
+                pixels[index++] = point.x
+                pixels[index++] = point.y
+            }
+        }
+        return pixels
+    }
+
     fun toCoordinate(pixel: Vector2): Coordinate
 
+}
+
+internal inline fun cylindricalGrid(
+    latitudes: DoubleArray,
+    longitudes: DoubleArray,
+    projectX: (Double) -> Float,
+    projectY: (Double) -> Float
+): FloatArray {
+    if (latitudes.isEmpty() || longitudes.isEmpty()) return FloatArray(0)
+    val xs = FloatArray(longitudes.size) { projectX(longitudes[it]) }
+    val pixels = FloatArray(2 * latitudes.size * xs.size)
+    var index = 0
+    for (latitude in latitudes) {
+        val y = projectY(latitude)
+        for (x in xs) {
+            pixels[index++] = x
+            pixels[index++] = y
+        }
+    }
+    return pixels
 }

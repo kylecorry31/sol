@@ -25,11 +25,16 @@ class MercatorProjection(private val scale: Float = 1f) : IMapProjection {
         return toPixels(location.latitude, location.longitude)
     }
 
-    override fun toPixels(latitude: Double, longitude: Double): Vector2 {
-        val x = scale * longitude.toRadians()
+    override fun toPixels(latitude: Double, longitude: Double) = Vector2(projectX(longitude), projectY(latitude))
+
+    override fun toPixelsGrid(latitudes: DoubleArray, longitudes: DoubleArray) =
+        cylindricalGrid(latitudes, longitudes, ::projectX, ::projectY)
+
+    private fun projectX(longitude: Double) = (scale * longitude.toRadians()).toFloat()
+
+    private fun projectY(latitude: Double): Float {
         val sinLat = sinDegrees(latitude)
-        val y = scale * 0.5 * ln((1 + sinLat) / (1 - sinLat))
-        return Vector2(x.toFloat(), y.toFloat())
+        return (scale * 0.5 * ln((1 + sinLat) / (1 - sinLat))).toFloat()
     }
 
     companion object {
