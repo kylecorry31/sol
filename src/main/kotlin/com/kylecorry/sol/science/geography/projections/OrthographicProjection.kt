@@ -87,44 +87,44 @@ class OrthographicProjection(
 
     override fun projectPath(points: List<Coordinate>): List<List<Vector2>> {
         if (points.size < 2) return emptyList()
-        val paths = mutableListOf<List<Vector2>>()
-        var path = mutableListOf<Vector2>()
-        fun pixel(p: Vector3Precise) = Vector2((cx + radius * p.x).toFloat(), (cy - radius * p.y).toFloat())
-        fun arc(a: Vector3Precise, b: Vector3Precise) {
-            val dot = a.dot(b)
-            if ((1 - dot) * radius > 2 && dot > -0.999999999999) {
-                val mid = (a + b).normalize()
-                arc(a, mid)
-                arc(mid, b)
-            } else {
-                path.add(pixel(b))
-            }
-        }
+        val paths = mutableListOf<MutableList<Vector2>>()
         var a = point(points.first())
         for (i in 1 until points.size) {
             val b = point(points[i])
             if (a.z >= 0 || b.z >= 0) {
-                var start = a
-                var end = b
-                if (a.z < 0 || b.z < 0) {
-                    val t = a.z / (a.z - b.z)
-                    val crossing = a + (b - a) * t
-                    val rim = if (hypot(crossing.x, crossing.y) < 1e-12) {
-                        Vector3Precise(1.0, 0.0, 0.0)
-                    } else {
-                        crossing.normalize()
-                    }
-                    if (a.z < 0) start = rim else end = rim
+                val start = if (a.z < 0) horizon(a, b) else a
+                if (paths.isEmpty() || a.z < 0) {
+                    paths.add(mutableListOf(pixel(start)))
                 }
-                if (path.isEmpty()) {
-                    paths.add(path)
-                    path.add(pixel(start))
-                }
-                arc(start, end)
-                if (b.z < 0) path = mutableListOf()
+                val end = if (b.z < 0) horizon(a, b) else b
+                appendArc(paths.last(), start, end)
             }
             a = b
         }
         return paths
+    }
+
+    private fun horizon(a: Vector3Precise, b: Vector3Precise): Vector3Precise {
+        val crossing = a + (b - a) * (a.z / (a.z - b.z))
+        return if (hypot(crossing.x, crossing.y) < 1e-12) {
+            Vector3Precise(1.0, 0.0, 0.0)
+        } else {
+            crossing.normalize()
+        }
+    }
+
+    private fun pixel(p: Vector3Precise) = Vector2((cx + radius * p.x).toFloat(), (cy - radius * p.y).toFloat())
+
+    // WHY: Each subdivision halves the arc angle until the projected error is subpixel.
+    @Suppress("NoRecursion")
+    private fun appendArc(path: MutableList<Vector2>, a: Vector3Precise, b: Vector3Precise) {
+        val dot = a.dot(b)
+        if ((1 - dot) * radius > 2 && dot > -0.999999999999) {
+            val mid = (a + b).normalize()
+            appendArc(path, a, mid)
+            appendArc(path, mid, b)
+        } else {
+            path.add(pixel(b))
+        }
     }
 }
