@@ -15,6 +15,18 @@ class OrthographicViewportTest {
     )
 
     @Test
+    fun greatCircleCanEnterViewBeyondBothEndpoints() {
+        val area = CoordinateBounds(45.0, 60.0, 45.0, -60.0)
+        for (hemisphere in listOf(1.0, -1.0)) {
+            val viewport = viewport(Coordinate(hemisphere * 63.435, 0.0), 100f)
+            val path = area.copy(north = hemisphere * area.north, south = hemisphere * area.south)
+            assertFalse(viewport.intersects(path))
+            assertTrue(viewport.intersectsPath(path))
+            assertFalse(viewport.intersectsPath(path.copy(east = 10.0, west = -10.0)))
+        }
+    }
+
+    @Test
     fun visibleRegionsCoverRotatedAndPolarViews() {
         for (center in listOf(Coordinate(60.0, 179.0), Coordinate(-82.0, -35.0))) {
             for (azimuth in listOf(0f, 45f, 90f)) {

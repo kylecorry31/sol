@@ -95,6 +95,30 @@ class OrthographicViewport(private val globe: OrthographicProjection, azimuth: F
         return area.south <= bounds.north && area.north >= bounds.south && isInsidePlanes(area)
     }
 
+    /**
+     * Determines if any great circle path between points in the area may be visible.
+     * @param area the bounds of the points in the path
+     */
+    fun intersectsPath(area: CoordinateBounds): Boolean {
+        val width = area.widthDegrees()
+        return when {
+            intersects(area) || width >= 180.0 -> true
+            width == 0.0 -> false
+            // WHY: The great circle between two points on the same latitude bows toward the pole.
+            else -> intersects(
+                area.copy(
+                    north = if (area.north > 0) getGreatCirclePeak(area.north, width) else area.north,
+                    south = if (area.south < 0) getGreatCirclePeak(area.south, width) else area.south
+                )
+            )
+        }
+    }
+
+    private fun getGreatCirclePeak(latitude: Double, longitudeSpan: Double): Double {
+        val angle = Math.toRadians(latitude)
+        return Math.toDegrees(atan2(sin(angle), cos(angle) * cos(Math.toRadians(longitudeSpan / 2))))
+    }
+
     private fun isInsidePlanes(area: CoordinateBounds): Boolean {
         val north = Math.toRadians(area.north)
         val south = Math.toRadians(area.south)
