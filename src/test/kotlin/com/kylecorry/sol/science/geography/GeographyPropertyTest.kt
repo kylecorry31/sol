@@ -1,9 +1,14 @@
 package com.kylecorry.sol.science.geography
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.verifyForAll
+import com.kylecorry.sol.science.geography.formatting.MGRSCoordinateFormat
 import com.kylecorry.sol.science.geology.CoordinateBounds
 import com.kylecorry.sol.units.Coordinate
 import org.junit.jupiter.api.Test
+import kotlin.math.IEEErem
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.random.Random
 
 class GeographyPropertyTest {
@@ -16,6 +21,11 @@ class GeographyPropertyTest {
             2 -> (nextInt(-limit, limit) + 0.9999999).coerceIn(-limit.toDouble(), limit.toDouble())
             else -> nextDouble(-limit.toDouble(), limit.toDouble())
         }
+    }
+
+    private fun isNear(a: Coordinate, b: Coordinate?, degrees: Double): Boolean {
+        return b != null && abs(a.latitude - b.latitude) <= degrees &&
+            abs((a.longitude - b.longitude).IEEErem(360.0)) * cos(Math.toRadians(a.latitude)) <= degrees
     }
 
     // Clusters points around a random meridian so that the antimeridian is often crossed
@@ -32,6 +42,20 @@ class GeographyPropertyTest {
         checkProperty(3000, seed = 1, generate = { points() to nextDouble(0.0, 2.0).toFloat() }) { (points, percent) ->
             val grown = CoordinateBounds.from(points).grow(percent)
             points.all { grown.contains(it) }
+        }
+    }
+
+    @Test
+    fun gridFormatsCanBeParsedOnGridEdges() {
+        val format = MGRSCoordinateFormat()
+        // Just below the equator, and the eastern edge of zone 31V
+        val edges = listOf(-180, -158, -3, 0, 45, 179).flatMap { lon ->
+            listOf(-1e-7, -4e-6).map { Coordinate(it, lon.toDouble()) }
+        } + listOf(56, 60, 63).flatMap { lat ->
+            listOf(-1e-7, -4e-6).map { Coordinate(lat.toDouble(), 3 + it) }
+        }
+        verifyForAll(edges) { location ->
+            isNear(location, format.parse(format.toString(location)), 5e-5)
         }
     }
 }

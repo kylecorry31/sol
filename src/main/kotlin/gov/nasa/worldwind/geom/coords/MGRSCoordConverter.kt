@@ -540,9 +540,9 @@ internal class MGRSCoordConverter {
         letters[0] = this.lastLetter
 
         if (error_code == MGRS_NO_ERROR.toLong()) {
+            // Stay inside the grid square so the digits match the letters
+            if (Northing == 1e7) Northing -= 1.0
             grid_northing = Northing
-            if (grid_northing == 1e7) grid_northing -= 1.0
-
             while (grid_northing >= TWOMIL) {
                 grid_northing -= TWOMIL
             }
@@ -557,8 +557,8 @@ internal class MGRSCoordConverter {
 
             if (letters[2] > LETTER_N) letters[2] = letters[2] + 1
 
+            if (((letters[0] == LETTER_V.toLong()) && (Zone == 31L)) && (Easting == 500000.0)) Easting -= 1.0 /* SUBTRACT 1 METER */
             grid_easting = Easting
-            if (((letters[0] == LETTER_V.toLong()) && (Zone == 31L)) && (grid_easting == 500000.0)) grid_easting -= 1.0 /* SUBTRACT 1 METER */
 
             letters[1] = ltr2_low_value + ((grid_easting / ONEHT).toLong() - 1)
             if ((ltr2_low_value == LETTER_J.toLong()) && (letters[1] > LETTER_N)) letters[1] = letters[1] + 1
