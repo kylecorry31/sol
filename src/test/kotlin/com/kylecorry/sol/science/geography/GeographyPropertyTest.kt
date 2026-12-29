@@ -3,6 +3,8 @@ package com.kylecorry.sol.science.geography
 import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.verifyForAll
 import com.kylecorry.sol.science.geography.formatting.MGRSCoordinateFormat
+import com.kylecorry.sol.science.geography.formatting.USNGCoordinateFormat
+import com.kylecorry.sol.science.geography.formatting.UTMCoordinateFormat
 import com.kylecorry.sol.science.geology.CoordinateBounds
 import com.kylecorry.sol.units.Coordinate
 import org.junit.jupiter.api.Test
@@ -23,6 +25,8 @@ class GeographyPropertyTest {
         }
     }
 
+    private fun Random.coordinate(maxLatitude: Int = 90) = Coordinate(degrees(maxLatitude), degrees(180))
+
     private fun isNear(a: Coordinate, b: Coordinate?, degrees: Double): Boolean {
         return b != null && abs(a.latitude - b.latitude) <= degrees &&
             abs((a.longitude - b.longitude).IEEErem(360.0)) * cos(Math.toRadians(a.latitude)) <= degrees
@@ -42,6 +46,17 @@ class GeographyPropertyTest {
         checkProperty(3000, seed = 1, generate = { points() to nextDouble(0.0, 2.0).toFloat() }) { (points, percent) ->
             val grown = CoordinateBounds.from(points).grow(percent)
             points.all { grown.contains(it) }
+        }
+    }
+
+    @Test
+    fun gridFormatsCanBeParsed() {
+        // Each grid rounds to the nearest meter
+        val formats = listOf(UTMCoordinateFormat(), MGRSCoordinateFormat(), USNGCoordinateFormat())
+        checkProperty(3000, seed = 1, generate = { coordinate() }) { location ->
+            formats.all { format ->
+                isNear(location, format.parse(format.toString(location)), 5e-5)
+            }
         }
     }
 

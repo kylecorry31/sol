@@ -98,6 +98,7 @@ internal class MGRSCoordConverter {
             if (UPS != null) {
                 latitude = UPS.latitude.radians
                 longitude = UPS.longitude.radians
+                error_code = MGRS_NO_ERROR.toLong()
             } else error_code = MGRS_UPS_ERROR.toLong()
         }
         return (error_code)
@@ -131,11 +132,12 @@ internal class MGRSCoordConverter {
             i++
         }
         num_digits = i - j
-        if (num_digits <= 2) if (num_digits > 0) {
+        // Polar (UPS) strings have no zone
+        if (num_digits in 1..2) {
             /* get zone */
             zone = MGRSString.substring(j, i).toInt()
             if ((zone < 1) || (zone > 60)) error_code = error_code or MGRS_STRING_ERROR.toLong()
-        } else error_code = error_code or MGRS_STRING_ERROR.toLong()
+        }
         j = i
 
         while (i < MGRSString.length && Character.isLetter(MGRSString[i])) {
@@ -772,7 +774,7 @@ internal class MGRSCoordConverter {
             } else {
                 hemisphere = AVKey.SOUTH
 
-                ltr2_low_value = upsConstants[mgrs.latitudeBand]!![12] //.ltr2_low_value;
+                ltr2_low_value = upsConstants[mgrs.latitudeBand]!![1] //.ltr2_low_value;
                 ltr2_high_value = upsConstants[mgrs.latitudeBand]!![2] //.ltr2_high_value;
                 ltr3_high_value = upsConstants[mgrs.latitudeBand]!![3] //.ltr3_high_value;
                 false_easting = upsConstants[mgrs.latitudeBand]!![4].toDouble() //.false_easting;
