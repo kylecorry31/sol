@@ -195,8 +195,7 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
                     east = longitudes[i - 1]
                 }
             }
-            if (west == 180.0 && east == -180.0) return east to east
-            return west to east
+            return if (west == 180.0 && east == -180.0) east to east else west to east
         }
 
         private fun getSouthLatitudeBound(locations: List<Coordinate>): Double? {
