@@ -12,6 +12,9 @@ class RingBuffer<T>(val capacity: Int) {
         get() = list.size
 
     fun add(value: T): Boolean {
+        if (capacity <= 0) {
+            return true
+        }
         if (isFull()) {
             list.removeFirstOrNull()
         }
