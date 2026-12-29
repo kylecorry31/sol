@@ -121,13 +121,15 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
         val newNorth = (north + latDelta).coerceAtMost(90.0)
         val newSouth = (south - latDelta).coerceAtLeast(-90.0)
 
-        val newWest = if (containsAllLongitudes()) {
+        val coversAllLongitudes = containsAllLongitudes() || widthDegrees() + 2 * lonDelta >= 360
+
+        val newWest = if (coversAllLongitudes) {
             world.west
         } else {
             Coordinate.toLongitude(west - lonDelta)
         }
 
-        val newEast = if (containsAllLongitudes()) {
+        val newEast = if (coversAllLongitudes) {
             world.east
         } else {
             Coordinate.toLongitude(east + lonDelta)
