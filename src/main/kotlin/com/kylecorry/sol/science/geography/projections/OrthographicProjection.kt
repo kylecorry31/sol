@@ -37,22 +37,68 @@ class OrthographicProjection(
 
     override fun toPixelsGrid(latitudes: DoubleArray, longitudes: DoubleArray): FloatArray {
         val vertices = FloatArray(2 * latitudes.size * longitudes.size)
-        val angles = DoubleArray(longitudes.size) { Math.toRadians(longitudes[it] - center.longitude) }
-        val sinLon = DoubleArray(angles.size) { sin(angles[it]) }
-        val cosLon = DoubleArray(angles.size) { cos(angles[it]) }
+        if (vertices.isEmpty()) return vertices
+        val columns = LongitudeColumns(longitudes)
+        val indices = longitudes.indices
         var index = 0
         for (latitude in latitudes) {
             val phi = Math.toRadians(latitude)
-            val sinLat = sin(phi)
-            val cosLat = cos(phi)
-            for (col in longitudes.indices) {
-                project(sinLat, cosLat, sinLon[col], cosLon[col]) { x, y ->
-                    vertices[index++] = x
-                    vertices[index++] = y
-                }
-            }
+            index = columns.writeRow(sin(phi), cos(phi), indices, vertices, index)
         }
         return vertices
+    }
+
+    override fun prepareGrid(grid: GeographicGrid) = OrthographicGrid(grid)
+
+    inner class OrthographicGrid internal constructor(grid: GeographicGrid) :
+        PreparedGrid(this@OrthographicProjection, grid) {
+        private val north = grid.north
+        private val horizontal = grid.horizontal
+        private val longitudeColumns = LongitudeColumns(grid.longitudes)
+
+        /** Rectangle bounded by the two latitude rows and west-to-east columns in [-180, 180]. */
+        fun intersectsHemisphere(top: Int, bottom: Int, left: Int, right: Int): Boolean {
+            val west = grid.longitudes[left]
+            val east = grid.longitudes[right]
+            require(west <= east)
+            val nearest = if (center.longitude in west..east) 1.0 else longitudeColumns.nearest(left, right)
+            val b = c * nearest
+            return s * north[top] + b * horizontal[top] >= -1e-12 ||
+                s * north[bottom] + b * horizontal[bottom] >= -1e-12
+        }
+
+        internal override fun project(rows: IntRange, columns: IntRange, output: FloatArray) {
+            var index = 0
+            for (row in rows) {
+                index = longitudeColumns.writeRow(north[row], horizontal[row], columns, output, index)
+            }
+        }
+    }
+
+    private inner class LongitudeColumns(longitudes: DoubleArray) {
+        private val east = DoubleArray(longitudes.size)
+        private val forward = DoubleArray(longitudes.size)
+
+        init {
+            for (i in longitudes.indices) {
+                val angle = Math.toRadians(longitudes[i] - center.longitude)
+                east[i] = sin(angle)
+                forward[i] = cos(angle)
+            }
+        }
+
+        fun nearest(left: Int, right: Int) = max(forward[left], forward[right])
+
+        fun writeRow(sinLat: Double, cosLat: Double, columns: IntRange, output: FloatArray, offset: Int): Int {
+            var index = offset
+            for (col in columns) {
+                project(sinLat, cosLat, east[col], forward[col]) { x, y ->
+                    output[index++] = x
+                    output[index++] = y
+                }
+            }
+            return index
+        }
     }
 
     private inline fun <T> project(
@@ -113,15 +159,6 @@ class OrthographicProjection(
         return paths
     }
 
-    private fun horizon(a: Vector3Precise, b: Vector3Precise): Vector3Precise {
-        val crossing = a + (b - a) * (a.z / (a.z - b.z))
-        return if (hypot(crossing.x, crossing.y) < 1e-12) {
-            Vector3Precise(1.0, 0.0, 0.0)
-        } else {
-            crossing.normalize()
-        }
-    }
-
     private fun pixel(p: Vector3Precise) = Vector2((cx + radius * p.x).toFloat(), (cy - radius * p.y).toFloat())
 
     // WHY: Each subdivision halves the arc angle until the projected error is subpixel.
@@ -144,3 +181,12 @@ class OrthographicProjection(
  * @param scale the projected size in that direction relative to its true size, from 0 to 1
  */
 data class Foreshortening(val angle: Float, val scale: Float)
+
+private fun horizon(a: Vector3Precise, b: Vector3Precise): Vector3Precise {
+    val crossing = a + (b - a) * (a.z / (a.z - b.z))
+    return if (hypot(crossing.x, crossing.y) < 1e-12) {
+        Vector3Precise(1.0, 0.0, 0.0)
+    } else {
+        crossing.normalize()
+    }
+}

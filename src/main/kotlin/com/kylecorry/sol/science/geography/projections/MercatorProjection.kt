@@ -27,6 +27,9 @@ class MercatorProjection(private val scale: Float = 1f) : IMapProjection {
 
     override fun toPixels(latitude: Double, longitude: Double) = Vector2(projectX(longitude), projectY(latitude))
 
+    override fun prepareGrid(grid: GeographicGrid): PreparedGrid =
+        CylindricalGrid(this, grid, ::projectX, ::projectY)
+
     override fun toPixelsGrid(latitudes: DoubleArray, longitudes: DoubleArray) =
         cylindricalGrid(latitudes, longitudes, ::projectX, ::projectY)
 

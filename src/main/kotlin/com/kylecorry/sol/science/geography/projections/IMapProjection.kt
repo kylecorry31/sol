@@ -9,17 +9,12 @@ interface IMapProjection {
 
     fun toPixels(latitude: Double, longitude: Double): Vector2
 
+    fun prepareGrid(grid: GeographicGrid): PreparedGrid = PreparedGrid(this, grid)
+
     /** Returns interleaved X,Y pairs, one row per latitude in the supplied longitude order. */
     fun toPixelsGrid(latitudes: DoubleArray, longitudes: DoubleArray): FloatArray {
         val pixels = FloatArray(2 * latitudes.size * longitudes.size)
-        var index = 0
-        for (latitude in latitudes) {
-            for (longitude in longitudes) {
-                val point = toPixels(latitude, longitude)
-                pixels[index++] = point.x
-                pixels[index++] = point.y
-            }
-        }
+        projectPoints(latitudes, longitudes, latitudes.indices, longitudes.indices, pixels)
         return pixels
     }
 
@@ -39,13 +34,40 @@ internal inline fun cylindricalGrid(
     if (latitudes.isEmpty() || longitudes.isEmpty()) return FloatArray(0)
     val xs = FloatArray(longitudes.size) { projectX(longitudes[it]) }
     val pixels = FloatArray(2 * latitudes.size * xs.size)
+    writeCylindricalGrid(xs, latitudes.indices, xs.indices, pixels) { projectY(latitudes[it]) }
+    return pixels
+}
+
+internal inline fun writeCylindricalGrid(
+    xs: FloatArray,
+    rows: IntRange,
+    columns: IntRange,
+    output: FloatArray,
+    yAt: (Int) -> Float
+) {
     var index = 0
-    for (latitude in latitudes) {
-        val y = projectY(latitude)
-        for (x in xs) {
-            pixels[index++] = x
-            pixels[index++] = y
+    for (row in rows) {
+        val y = yAt(row)
+        for (column in columns) {
+            output[index++] = xs[column]
+            output[index++] = y
         }
     }
-    return pixels
+}
+
+internal fun IMapProjection.projectPoints(
+    latitudes: DoubleArray,
+    longitudes: DoubleArray,
+    rows: IntRange,
+    columns: IntRange,
+    output: FloatArray
+) {
+    var index = 0
+    for (row in rows) {
+        for (column in columns) {
+            val point = toPixels(latitudes[row], longitudes[column])
+            output[index++] = point.x
+            output[index++] = point.y
+        }
+    }
 }
