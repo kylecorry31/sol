@@ -43,6 +43,51 @@ class ExtremaFinderTest {
         assertExtremasEqual(expected, actual, finalStep.toFloat() * 2, 0.01f)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        // Peak in the middle of the range
+        "0.25, -2.0, 2.0",
+        // Peak just after the start of the range
+        "0.25, 0.0, 2.0",
+        // Peak just before the end of the range
+        "0.25, -2.0, 0.5",
+    )
+    fun findsAPeakExactlyBetweenTwoSamples(peak: Double, start: Double, end: Double) {
+        val expected = listOf(Extremum(Vector2(peak.toFloat(), 0f), true))
+        val fn = { x: Double -> -(x - peak) * (x - peak) }
+
+        val simple = SimpleExtremaFinder(0.5).find(Range(start, end), fn)
+        val golden = GoldenSearchExtremaFinder(0.5, 0.001).find(Range(start, end), fn)
+
+        assertExtremasEqual(expected, simple, 0f, 0.1f)
+        assertExtremasEqual(expected, golden, 0.01f, 0.01f)
+    }
+
+    @Test
+    fun findsThePeakOfALongPlateau() {
+        val actual = SimpleExtremaFinder(1.0).find(Range(0.0, 1000.0)) { x ->
+            minOf(x, 300.0, 900.0 - x)
+        }
+
+        assertEquals(listOf(Extremum(Vector2(450f, 300f), true)), actual)
+    }
+
+    @Test
+    fun aStepIsNotAnExtremum() {
+        val actual = SimpleExtremaFinder(1.0).find(Range(0.0, 10.0)) { x ->
+            if (x < 3) 0.0 else if (x < 6) 1.0 else 2.0
+        }
+
+        assertEquals(emptyList<Extremum>(), actual)
+    }
+
+    @Test
+    fun aConstantHasNoExtrema() {
+        val actual = SimpleExtremaFinder(1.0).find(Range(0.0, 1000.0)) { 1.0 }
+
+        assertEquals(emptyList<Extremum>(), actual)
+    }
+
     @Test
     fun noisyExtremaFinderRejectsSubUnitStepForListInput() {
         assertThrows(IllegalArgumentException::class.java) {
