@@ -13,7 +13,6 @@ import com.kylecorry.sol.math.arithmetic.Arithmetic.wrap
 import com.kylecorry.sol.math.optimization.LeastSquaresOptimizer
 import com.kylecorry.sol.math.trigonometry.Trigonometry
 import com.kylecorry.sol.math.trigonometry.Trigonometry.cosDegrees
-import com.kylecorry.sol.math.trigonometry.Trigonometry.deltaAngle
 import com.kylecorry.sol.math.trigonometry.Trigonometry.sinDegrees
 import com.kylecorry.sol.science.geology.CoordinateBounds
 import com.kylecorry.sol.science.geology.Geofence
@@ -33,6 +32,7 @@ import kotlin.math.asin
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
@@ -42,6 +42,7 @@ import kotlin.math.tan
 object Geography {
 
     private const val EARTH_AVERAGE_RADIUS = 6371.2e3
+    private const val CENTER_TOLERANCE = 1e-9
 
     /**
      * Converts a geographic coordinate to an ENU coordinate.
@@ -146,6 +147,29 @@ object Geography {
         )
     }
 
+    /**
+     * The center of the points on the globe, which is the direction of the average of their positions from the center
+     * of the Earth. Unlike averaging latitudes and longitudes, this works across the antimeridian and the poles.
+     * @return the center, or null if there are no points or they balance out (ex. two points on opposite sides of
+     * the globe)
+     */
+    fun getCenter(points: List<Coordinate>): Coordinate? {
+        var x = 0.0
+        var y = 0.0
+        var z = 0.0
+        for (point in points) {
+            x += cosDegrees(point.latitude) * cosDegrees(point.longitude)
+            y += cosDegrees(point.latitude) * sinDegrees(point.longitude)
+            z += sinDegrees(point.latitude)
+        }
+        val horizontal = hypot(x, y)
+        return if (hypot(horizontal, z) <= CENTER_TOLERANCE * points.size) {
+            null
+        } else {
+            Coordinate(atan2(z, horizontal).toDegrees(), atan2(y, x).toDegrees())
+        }
+    }
+
     fun trilaterate(
         readings: List<Geofence>,
         isWeighted: Boolean = false,
@@ -194,21 +218,22 @@ object Geography {
                 },
                 errors,
                 maxIterations = 200,
+                initialValue = getInitialGuess(readings, calculateBias),
                 dampingFactor = 1f,
                 tolerance = 0.000001f,
                 weightingFn = weightingFn,
                 distanceFn = distanceFnWithCorrection,
                 jacobianFn = { index, point, guess ->
                     val distance = distanceFn(point, guess)
-                    point.mapIndexed { j, value ->
-                        if (j < 2) {
-                            if (distance == 0f) {
-                                0f
-                            } else {
-                                deltaAngle(value, guess[j]) / distance * weightingFn(index, point, errors[index])
-                            }
-                        } else {
+                    val location = Coordinate(guess[0].toDouble(), guess[1].toDouble())
+                    val bearing = location.bearingTo(Coordinate(point[0].toDouble(), point[1].toDouble()), false)
+                    point.indices.map { j ->
+                        if (j >= 2) {
                             1f
+                        } else if (distance == 0f) {
+                            0f
+                        } else {
+                            getDistanceSlope(location, bearing, j == 0) * weightingFn(index, point, errors[index])
                         }
                     }
                 }
@@ -229,6 +254,27 @@ object Geography {
                 )
             ), if (calculateBias) result[2] else null
         )
+    }
+
+    /**
+     * How much the angle to a point changes per degree the location moves. Moving a degree of longitude covers
+     * less distance closer to the poles.
+     * @param bearing the bearing from the location to the point
+     * @param isLatitude true if the location moves north, otherwise it moves east
+     */
+    private fun getDistanceSlope(location: Coordinate, bearing: Bearing, isLatitude: Boolean): Float {
+        val slope = if (isLatitude) {
+            -cosDegrees(bearing.value.toDouble())
+        } else {
+            -sinDegrees(bearing.value.toDouble()) * cosDegrees(location.latitude)
+        }
+        return slope.toFloat()
+    }
+
+    private fun getInitialGuess(readings: List<Geofence>, calculateBias: Boolean): List<Float> {
+        val center = getCenter(readings.map { it.center }) ?: readings.first().center
+        val location = listOf(center.latitude.toFloat(), center.longitude.toFloat())
+        return if (calculateBias) location + 0f else location
     }
 
     private fun trilaterate2(readings: List<Geofence>): List<Coordinate> {

@@ -79,6 +79,43 @@ class GeographyTest {
         assertEquals(expectedElevation, coordinate.elevation.meters().value, 0.25f)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        // One point
+        "10, 20, 10, 20, 10, 20",
+        // Either side of the antimeridian
+        "0, 170, 0, -170, 0, 180",
+        // Either side of the north pole
+        "80, 0, 80, 180, 90, 0",
+    )
+    fun getCenter(
+        latitude1: Double,
+        longitude1: Double,
+        latitude2: Double,
+        longitude2: Double,
+        expectedLatitude: Double,
+        expectedLongitude: Double
+    ) {
+        val points = listOf(Coordinate(latitude1, longitude1), Coordinate(latitude2, longitude2))
+
+        val center = checkNotNull(Geography.getCenter(points))
+
+        val expected = Coordinate(expectedLatitude, expectedLongitude)
+        assertEquals(0f, center.distanceTo(expected, false), 10f)
+    }
+
+    @Test
+    fun getCenterOfNoPointsIsNull() {
+        assertEquals(null, Geography.getCenter(emptyList()))
+    }
+
+    @Test
+    fun getCenterOfOppositePointsIsNull() {
+        val points = listOf(Coordinate(10.0, 20.0), Coordinate(-10.0, -160.0))
+
+        assertEquals(null, Geography.getCenter(points))
+    }
+
     @Test
     fun trilaterate() {
         val locations = listOf(
