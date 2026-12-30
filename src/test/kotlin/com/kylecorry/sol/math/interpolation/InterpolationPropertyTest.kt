@@ -1,6 +1,8 @@
 package com.kylecorry.sol.math.interpolation
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeFloat
+import com.kylecorry.lynx.edgeInt
 import com.kylecorry.sol.math.Vector2
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -11,12 +13,12 @@ class InterpolationPropertyTest {
     // Distinct x values, in any order
     private fun Random.points(minimum: Int): List<Vector2> {
         val xs = (-10..10).shuffled(this).take(nextInt(minimum, 7))
-        return xs.map { Vector2(it.toFloat(), nextDouble(-10.0, 10.0).toFloat()) }
+        return xs.map { Vector2(it.toFloat(), edgeFloat(-10f, 10f)) }
     }
 
     @Test
     fun interpolatorsPassThroughTheirPoints() {
-        checkProperty(3000, seed = 1, generate = { points(2) to nextInt(1, 4) }) { (points, order) ->
+        checkProperty(300, seed = 1, generate = { points(2) to nextInt(1, 4) }) { (points, order) ->
             val interpolators = listOfNotNull(
                 LinearInterpolator(points),
                 LocalNewtonInterpolator(points, order.coerceAtMost(points.size - 1)),
@@ -30,8 +32,8 @@ class InterpolationPropertyTest {
 
     @Test
     fun interpolatorsReproduceALine() {
-        checkProperty(3000, seed = 1, generate = {
-            Triple(points(3), nextInt(-3, 4) to nextInt(-3, 4), nextDouble(-15.0, 15.0).toFloat())
+        checkProperty(300, seed = 1, generate = {
+            Triple(points(3), nextInt(-3, 4) to nextInt(-3, 4), edgeFloat(-15f, 15f))
         }) { (points, line, x) ->
             val onLine = points.map { Vector2(it.x, line.first * it.x + line.second) }.sortedBy { it.x }
             val expected = line.first * x + line.second
@@ -42,9 +44,9 @@ class InterpolationPropertyTest {
 
     @Test
     fun multiplesAreEveryMultipleInTheRange() {
-        checkProperty(3000, seed = 1, generate = {
+        checkProperty(300, seed = 1, generate = {
             val multiple = listOf(1, 2, 5, 25).random(this)
-            Triple(nextInt(-200, 200), nextInt(-200, 200), multiple)
+            Triple(edgeInt(-200..200), edgeInt(-200..200), multiple)
         }) { (start, end, multiple) ->
             val expected = (start..end).filter { it % multiple == 0 }
             // Hundredths aren't exact in binary

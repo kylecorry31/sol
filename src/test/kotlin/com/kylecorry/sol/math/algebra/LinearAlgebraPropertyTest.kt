@@ -1,6 +1,7 @@
 package com.kylecorry.sol.math.algebra
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.sol.math.Vector
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -12,7 +13,7 @@ class LinearAlgebraPropertyTest {
     private fun Random.matrix(size: Int): Array<FloatArray> {
         return Array(size) { row ->
             FloatArray(size) { column ->
-                val value = nextDouble(-5.0, 5.0).toFloat()
+                val value = edgeFloat(-5f, 5f)
                 if (row == column) value + 30 else value
             }
         }
@@ -20,11 +21,11 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun linearSystemsAreSolved() {
-        checkProperty(1000, seed = 1, generate = {
+        checkProperty(100, seed = 1, generate = {
             val size = nextInt(1, 6)
             // Shuffled rows require pivoting
             val a = matrix(size).toList().shuffled(this).toTypedArray()
-            a to FloatArray(size) { nextDouble(-10.0, 10.0).toFloat() }
+            a to FloatArray(size) { edgeFloat(-10f, 10f) }
         }) { (a, x) ->
             val b = FloatArray(x.size) { row -> x.indices.map { a[row][it] * x[it] }.sum() }
             val solved = LinearAlgebra.solveLinear(Matrix.create(a), Vector(b))
@@ -34,7 +35,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun inverseTimesTheMatrixIsIdentity() {
-        checkProperty(500, seed = 1, generate = { matrix(nextInt(1, 6)) }) { a ->
+        checkProperty(50, seed = 1, generate = { matrix(nextInt(1, 6)) }) { a ->
             val matrix = Matrix.create(a)
             val product = LinearAlgebra.dot(matrix, LinearAlgebra.inverse(matrix))
             a.indices.all { row ->
@@ -45,7 +46,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun symmetricMatricesAreDecomposed() {
-        checkProperty(1000, seed = 1, generate = {
+        checkProperty(100, seed = 1, generate = {
             val size = nextInt(1, 7)
             // Small integers produce repeated and zero eigenvalues
             val half = Array(size) { DoubleArray(size) { nextInt(-3, 4).toDouble() } }

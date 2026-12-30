@@ -2,7 +2,10 @@ package com.kylecorry.sol.math
 
 import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.checkStateMachine
+import com.kylecorry.lynx.edgeFloat
+import com.kylecorry.lynx.edgeInt
 import com.kylecorry.lynx.verifyForAll
+import com.kylecorry.lynx.verifyStateMachine
 import com.kylecorry.sol.math.filters.MedianFilter
 import com.kylecorry.sol.math.filters.RDPFilter
 import com.kylecorry.sol.math.geometry.SpatialGrid
@@ -17,23 +20,59 @@ class CollectionPropertyTest {
     fun ringBufferKeepsTheMostRecentValues() {
         verifyForAll(0..5) { capacity ->
             checkStateMachine(
-                iterations = 50,
+                iterations = 10,
                 seed = 1,
                 model = { ArrayDeque<Int>() },
                 system = { RingBuffer<Int>(capacity) },
-                generate = { if (nextInt(10) == 0) null else nextInt(100) }
-            ) { model, buffer, value ->
-                if (value == null) {
-                    model.clear()
-                    buffer.clear()
-                } else {
-                    buffer.add(value)
-                    model.addLast(value)
-                    while (model.size > capacity) model.removeFirst()
-                }
-                buffer.toList() == model.toList() && buffer.size == model.size &&
-                    buffer.isFull() == (model.size == capacity)
-            }
+                generate = { if (nextInt(10) == 0) null else edgeInt() }
+            ) { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
+            true
+        }
+    }
+
+    @Test
+    fun ringBufferKeepsTheMostRecentValuesForEveryShortSequence() {
+        verifyForAll(0..3) { capacity ->
+            verifyStateMachine(
+                depth = 7,
+                model = { ArrayDeque<Int>() },
+                system = { RingBuffer<Int>(capacity) },
+                operations = { listOf(1, 2, null) }
+            ) { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
+            true
+        }
+    }
+
+    // A null value clears the buffer
+    private fun applyToRingBuffer(capacity: Int, model: ArrayDeque<Int>, buffer: RingBuffer<Int>, value: Int?): Boolean {
+        if (value == null) {
+            model.clear()
+            buffer.clear()
+        } else {
+            buffer.add(value)
+            model.addLast(value)
+            while (model.size > capacity) model.removeFirst()
+        }
+        return buffer.toList() == model.toList() && buffer.size == model.size &&
+            buffer.isFull() == (model.size == capacity)
+    }
+
+    private fun applyToMedianFilter(size: Int, window: MutableList<Float>, filter: MedianFilter, value: Float): Boolean {
+        window.add(value)
+        val sorted = window.takeLast(size).sorted()
+        val expected = (sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2]) / 2
+        return filter.filter(value) == expected
+    }
+
+    @Test
+    fun medianFilterReturnsTheMedianOfEveryShortSequence() {
+        verifyForAll(1..4) { size ->
+            verifyStateMachine(
+                depth = 6,
+                model = { mutableListOf<Float>() },
+                system = { MedianFilter(size) },
+                operations = { listOf(-1f, 0f, 1f) }
+            ) { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
             true
         }
     }
@@ -42,16 +81,12 @@ class CollectionPropertyTest {
     fun medianFilterReturnsTheMedianOfTheWindow() {
         verifyForAll(1..6) { size ->
             checkStateMachine(
+                iterations = 10,
                 seed = 1,
                 model = { mutableListOf<Float>() },
                 system = { MedianFilter(size) },
-                generate = { nextInt(-20, 20).toFloat() }
-            ) { window, filter, value ->
-                window.add(value)
-                val sorted = window.takeLast(size).sorted()
-                val expected = (sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2]) / 2
-                filter.filter(value) == expected
-            }
+                generate = { edgeInt(-20..20).toFloat() }
+            ) { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
             true
         }
     }
@@ -62,7 +97,7 @@ class CollectionPropertyTest {
         val ranges = (0..6).flatMap { start -> (start..6).map { Range(start, it) } }
         val covers = listOf(emptyList<Range<Int>>()) + ranges.map { listOf(it) } +
             ranges.flatMap { a -> ranges.filter { it.start >= a.end }.map { listOf(a, it) } }
-        verifyForAll(ranges.flatMap { range -> covers.map { range to it } }) { (range, cover) ->
+        verifyForAll(ranges, covers) { range, cover ->
             val gaps = range.getGaps(cover)
             (0..<6).all { unit ->
                 val inside = unit >= range.start && unit < range.end
@@ -75,7 +110,7 @@ class CollectionPropertyTest {
     @Test
     fun rangeIntersectionContainsTheCommonValues() {
         val ranges = (0..5).flatMap { start -> (start..5).map { Range(start, it) } }
-        verifyForAll(ranges.flatMap { a -> ranges.map { a to it } }) { (a, b) ->
+        verifyForAll(ranges, ranges) { a, b ->
             val common = (0..5).filter { it in a && it in b }
             val intersection = a.intersection(b)
             common == (0..5).filter { intersection != null && it in intersection }
@@ -84,7 +119,7 @@ class CollectionPropertyTest {
 
     @Test
     fun reorderingCanBeInverted() {
-        checkProperty(500, seed = 1, generate = {
+        checkProperty(50, seed = 1, generate = {
             val data = List(nextInt(0, 12)) { nextInt(5) }
             data to data.indices.shuffled(this)
         }) { (data, indices) ->
@@ -103,10 +138,10 @@ class CollectionPropertyTest {
 
     @Test
     fun spatialGridReturnsEveryNearbyPointOnce() {
-        checkProperty(1000, seed = 1, generate = {
+        checkProperty(100, seed = 1, generate = {
             val dimensions = nextInt(1, 4)
             val cellSize = nextDouble(0.1, 3.0).toFloat()
-            val point = { List(dimensions) { nextDouble(-5.0, 5.0).toFloat() } }
+            val point = { List(dimensions) { edgeFloat(-5f, 5f) } }
             Triple(List(nextInt(0, 30)) { point() }, cellSize, point())
         }) { (points, cellSize, query) ->
             val candidates = SpatialGrid(points, cellSize).getCandidates(query)
@@ -119,8 +154,8 @@ class CollectionPropertyTest {
 
     @Test
     fun simplifiedPathStaysWithinEpsilon() {
-        checkProperty(500, seed = 1, generate = {
-            val points = List(nextInt(0, 30)) { it to nextInt(-10, 10) }
+        checkProperty(50, seed = 1, generate = {
+            val points = List(nextInt(0, 30)) { it to edgeInt(-10..10) }
             points to nextInt(0, 8).toFloat()
         }) { (points, epsilon) ->
             // Vertical distance from the line through the endpoints

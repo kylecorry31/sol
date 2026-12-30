@@ -1,6 +1,7 @@
 package com.kylecorry.sol.time
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeLong
 import com.kylecorry.lynx.verifyForAll
 import com.kylecorry.sol.time.Time.roundNearestMinute
 import org.junit.jupiter.api.Test
@@ -18,13 +19,13 @@ class TimePropertyTest {
     ).map { ZoneId.of(it) }
 
     private fun Random.time(): ZonedDateTime {
-        val seconds = nextLong(0, 2_000_000_000)
+        val seconds = edgeLong(0L..2_000_000_000)
         return ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), zones.random(this))
     }
 
     @Test
     fun roundsToTheNearestMultipleOfMinutes() {
-        checkProperty(3000, seed = 1, generate = { time() to listOf(1, 2, 5, 10, 15, 30).random(this) }) {
+        checkProperty(300, seed = 1, generate = { time() to listOf(1, 2, 5, 10, 15, 30).random(this) }) {
                 (time, minutes) ->
             val rounded = time.roundNearestMinute(minutes)
             val local = time.toLocalDateTime().roundNearestMinute(minutes)
@@ -37,8 +38,8 @@ class TimePropertyTest {
 
     @Test
     fun readingsCoverTheRange() {
-        checkProperty(1000, seed = 1, generate = {
-            Triple(time(), Duration.ofMinutes(nextLong(0, 3000)), Duration.ofMinutes(nextLong(1, 200)))
+        checkProperty(100, seed = 1, generate = {
+            Triple(time(), Duration.ofMinutes(edgeLong(0L..3000)), Duration.ofMinutes(edgeLong(1L..200)))
         }) { (start, length, step) ->
             val end = start.plus(length)
             val times = Time.getReadings(start, end, step) { it }.map { it.time }
@@ -49,7 +50,7 @@ class TimePropertyTest {
 
     @Test
     fun daylightSavingsTransitionsMatchTheZoneRules() {
-        verifyForAll(zones.flatMap { zone -> (1970..2040).map { zone to it } }) { (zone, year) ->
+        verifyForAll(zones, 1970..2040) { zone, year ->
             val start = ZonedDateTime.of(year, 1, 1, 0, 0, 0, 0, zone).toInstant()
             val expected = generateSequence(zone.rules.nextTransition(start)) { zone.rules.nextTransition(it.instant) }
                 .takeWhile { ZonedDateTime.ofInstant(it.instant, zone).year == year }

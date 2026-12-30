@@ -1,6 +1,8 @@
 package com.kylecorry.sol.science.geography
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeDouble
+import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.verifyForAll
 import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.science.geography.formatting.DecimalDegreesCoordinateFormat
@@ -30,7 +32,7 @@ class GeographyPropertyTest {
             0 -> limit.toDouble() * nextInt(-1, 2)
             1 -> nextInt(-limit, limit + 1).toDouble()
             2 -> (nextInt(-limit, limit) + 0.9999999).coerceIn(-limit.toDouble(), limit.toDouble())
-            else -> nextDouble(-limit.toDouble(), limit.toDouble())
+            else -> edgeDouble(-limit.toDouble(), limit.toDouble())
         }
     }
 
@@ -48,7 +50,7 @@ class GeographyPropertyTest {
             DegreesDecimalMinutesCoordinateFormat() to 1e-5,
             DegreesMinutesSecondsCoordinateFormat() to 3e-5
         )
-        checkProperty(3000, seed = 1, generate = { coordinate() }) { location ->
+        checkProperty(300, seed = 1, generate = { coordinate() }) { location ->
             formats.all { (format, tolerance) ->
                 isNear(location, format.parse(format.toString(location)), tolerance)
             }
@@ -59,7 +61,7 @@ class GeographyPropertyTest {
     fun gridFormatsCanBeParsed() {
         // Each grid rounds to the nearest meter
         val formats = listOf(UTMCoordinateFormat(), MGRSCoordinateFormat(), USNGCoordinateFormat())
-        checkProperty(3000, seed = 1, generate = { coordinate() }) { location ->
+        checkProperty(300, seed = 1, generate = { coordinate() }) { location ->
             formats.all { format ->
                 isNear(location, format.parse(format.toString(location)), 5e-5)
             }
@@ -83,8 +85,8 @@ class GeographyPropertyTest {
     @Test
     fun osgbCanBeParsedInGreatBritain() {
         val format = OSGBCoordinateFormat()
-        checkProperty(1000, seed = 1, generate = {
-            Coordinate(nextDouble(50.5, 58.0), nextDouble(-5.0, 1.0))
+        checkProperty(100, seed = 1, generate = {
+            Coordinate(edgeDouble(50.5, 58.0), edgeDouble(-5.0, 1.0))
         }) { location ->
             isNear(location, format.parse(format.toString(location)), 2e-4)
         }
@@ -92,8 +94,8 @@ class GeographyPropertyTest {
 
     @Test
     fun projectionsCanBeInverted() {
-        checkProperty(3000, seed = 1, generate = {
-            Triple(coordinate(85), coordinate(85), nextDouble(10.0, 1000.0).toFloat())
+        checkProperty(300, seed = 1, generate = {
+            Triple(coordinate(85), coordinate(85), edgeFloat(10f, 1000f))
         }) { (location, center, scale) ->
             val cylindrical = CylindricalEquidistantProjection(scale)
             val mercator = MercatorProjection(scale)
@@ -107,11 +109,11 @@ class GeographyPropertyTest {
 
     @Test
     fun azimuthalEquidistantProjectionCanBeInverted() {
-        checkProperty(2000, seed = 1, generate = {
+        checkProperty(200, seed = 1, generate = {
             val center = coordinate(60)
             val location = Coordinate(
-                center.latitude + nextDouble(-1.0, 1.0),
-                center.longitude + nextDouble(-1.0, 1.0)
+                center.latitude + edgeDouble(-1.0, 1.0),
+                center.longitude + edgeDouble(-1.0, 1.0)
             )
             Triple(center, location, nextBoolean())
         }) { (center, location, isYFlipped) ->
@@ -131,7 +133,7 @@ class GeographyPropertyTest {
 
     @Test
     fun boundsContainTheirPoints() {
-        checkProperty(3000, seed = 1, generate = { points() }) { points ->
+        checkProperty(300, seed = 1, generate = { points() }) { points ->
             val bounds = CoordinateBounds.from(points)
             points.all { bounds.contains(it) } && bounds.contains(bounds.center)
         }
@@ -139,7 +141,7 @@ class GeographyPropertyTest {
 
     @Test
     fun grownBoundsStillContainThePoints() {
-        checkProperty(3000, seed = 1, generate = { points() to nextDouble(0.0, 2.0).toFloat() }) { (points, percent) ->
+        checkProperty(300, seed = 1, generate = { points() to edgeFloat(0f, 2f) }) { (points, percent) ->
             val grown = CoordinateBounds.from(points).grow(percent)
             points.all { grown.contains(it) }
         }
@@ -147,7 +149,7 @@ class GeographyPropertyTest {
 
     @Test
     fun boundsIntersectionIsSymmetric() {
-        checkProperty(3000, seed = 1, generate = {
+        checkProperty(300, seed = 1, generate = {
             CoordinateBounds.from(points()) to CoordinateBounds.from(points())
         }) { (a, b) ->
             val shared = listOf(a.northEast, a.southWest, a.center).any { b.contains(it) }

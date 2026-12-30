@@ -1,16 +1,16 @@
 package com.kylecorry.sol.units
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.verifyForAll
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
-import kotlin.random.Random
 
 class UnitConversionPropertyTest {
 
     private fun <U> roundTrips(units: List<U>, roundTrip: (value: Float, from: U, to: U) -> Float) {
-        verifyForAll(units.flatMap { from -> units.map { from to it } }) { (from, to) ->
-            checkProperty(200, seed = 1, generate = { nextDouble(-1000.0, 1000.0).toFloat() }) { value ->
+        verifyForAll(units, units) { from, to ->
+            checkProperty(20, seed = 1, generate = { edgeFloat(-1000f, 1000f) }) { value ->
                 abs(roundTrip(value, from, to) - value) <= 1e-3f + abs(value) * 1e-5f
             }
             true

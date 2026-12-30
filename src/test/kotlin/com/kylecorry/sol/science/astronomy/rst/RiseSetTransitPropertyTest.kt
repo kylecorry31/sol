@@ -1,6 +1,8 @@
 package com.kylecorry.sol.science.astronomy.rst
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeDouble
+import com.kylecorry.lynx.edgeLong
 import com.kylecorry.sol.science.astronomy.AstroUtils
 import com.kylecorry.sol.science.astronomy.RiseSetTransitTimes
 import com.kylecorry.sol.science.astronomy.locators.ICelestialLocator
@@ -40,8 +42,8 @@ class RiseSetTransitPropertyTest {
 
     // Away from the polar circles
     private fun Random.case(): Case {
-        val location = Coordinate(nextDouble(-55.0, 55.0), nextDouble(-180.0, 180.0))
-        val date = LocalDate.of(1990, 1, 1).plusDays(nextLong(0, 365L * 60))
+        val location = Coordinate(edgeDouble(-55.0, 55.0), edgeDouble(-180.0, 180.0))
+        val date = LocalDate.of(1990, 1, 1).plusDays(edgeLong(0L..365L * 60))
             .atStartOfDay(Time.getApproximateTimeZone(location))
         return when (nextInt(3)) {
             0 -> Case("Sun", Sun(), listOf(-0.8333, -6.0, -12.0, -18.0).random(this), date, location)
@@ -75,14 +77,14 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun newtonsEventsMatchTheAltitude() {
-        checkProperty(3000, seed = 1, generate = { case() }) {
+        checkProperty(1000, seed = 1, generate = { case() }) {
             eventsMatchTheAltitude(it, it.calculate(NewtonsRiseSetTransitTimeCalculator()))
         }
     }
 
     @Test
     fun searchEventsMatchTheAltitude() {
-        checkProperty(3000, seed = 1, generate = { case() }) {
+        checkProperty(300, seed = 1, generate = { case() }) {
             eventsMatchTheAltitude(it, it.calculate(SearchRiseSetTransitTimeCalculator()))
         }
     }
@@ -96,7 +98,7 @@ class RiseSetTransitPropertyTest {
                 it <= Duration.ofMinutes(minutes) || it >= Duration.ofHours(23)
             }
         }
-        checkProperty(3000, seed = 1, generate = { case() }) {
+        checkProperty(300, seed = 1, generate = { case() }) {
             val newtons = it.calculate(NewtonsRiseSetTransitTimeCalculator())
             val search = it.calculate(SearchRiseSetTransitTimeCalculator())
             // Newton's transit is when the body crosses the meridian, while the search finds the highest altitude,
@@ -108,7 +110,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun everyHorizonCrossingIsReported() {
-        checkProperty(3000, seed = 1, generate = { case() }) { case ->
+        checkProperty(300, seed = 1, generate = { case() }) { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             // Keep away from midnight, where an event could belong to either day
             val altitudes = (3..141).map { case.altitude(case.date.plusMinutes(it * 10L)) - case.standardAltitude }

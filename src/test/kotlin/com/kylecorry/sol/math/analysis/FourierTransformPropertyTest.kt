@@ -1,6 +1,7 @@
 package com.kylecorry.sol.math.analysis
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.verifyForAll
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
@@ -11,7 +12,7 @@ import kotlin.random.Random
 
 class FourierTransformPropertyTest {
 
-    private fun Random.signal(size: Int) = List(size) { nextDouble(-10.0, 10.0).toFloat() }
+    private fun Random.signal(size: Int) = List(size) { edgeFloat(-10f, 10f) }
 
     @Test
     fun matchesTheDefinitionAndCanBeInverted() {

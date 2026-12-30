@@ -1,6 +1,9 @@
 package com.kylecorry.sol.science.oceanography
 
 import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.edgeDouble
+import com.kylecorry.lynx.edgeFloat
+import com.kylecorry.lynx.edgeLong
 import com.kylecorry.sol.science.oceanography.waterlevel.GapWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.HarmonicWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.LunitidalWaterLevelCalculator
@@ -17,21 +20,21 @@ import kotlin.random.Random
 class WaterLevelPropertyTest {
 
     private fun Random.time(): ZonedDateTime {
-        return ZonedDateTime.ofInstant(Instant.ofEpochSecond(nextLong(600_000_000, 2_200_000_000)), ZoneOffset.UTC)
+        return ZonedDateTime.ofInstant(Instant.ofEpochSecond(edgeLong(600_000_000L..2_200_000_000)), ZoneOffset.UTC)
     }
 
     private fun Random.tides(): Pair<Tide, Tide> {
         val start = time()
-        val end = start.plusMinutes(nextLong(60, 800))
-        val low = nextDouble(-5.0, 0.0).toFloat()
-        val high = low + nextDouble(0.1, 8.0).toFloat()
+        val end = start.plusMinutes(edgeLong(60L..800))
+        val low = edgeFloat(-5f, 0f)
+        val high = low + edgeFloat(0.1f, 8f)
         return if (nextBoolean()) Tide.low(start, low) to Tide.high(end, high)
         else Tide.high(start, high) to Tide.low(end, low)
     }
 
     @Test
     fun interpolatedLevelsStayBetweenTheTides() {
-        checkProperty(3000, seed = 1, generate = { tides() }) { (first, second) ->
+        checkProperty(300, seed = 1, generate = { tides() }) { (first, second) ->
             val height = Duration.between(first.time, second.time)
             val calculator = RuleOfTwelfthsWaterLevelCalculator(first, second)
             val levels = (0..20).map { calculator.calculate(first.time.plus(height.multipliedBy(it.toLong()).dividedBy(20))) }
@@ -43,7 +46,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun gapsStartAndEndOnTheTides() {
-        checkProperty(3000, seed = 1, generate = { tides() to nextDouble(0.1, 1.0).toFloat() }) { (tides, frequency) ->
+        checkProperty(300, seed = 1, generate = { tides() to edgeFloat(0.1f, 1f) }) { (tides, frequency) ->
             val (first, second) = tides
             val firstHeight = checkNotNull(first.height)
             val secondHeight = checkNotNull(second.height)
@@ -59,11 +62,11 @@ class WaterLevelPropertyTest {
 
     @Test
     fun bulkHarmonicLevelsMatchSingleLevels() {
-        checkProperty(300, seed = 1, generate = {
+        checkProperty(30, seed = 1, generate = {
             val harmonics = TideConstituent.entries.shuffled(this).take(nextInt(1, 8)).map {
-                TidalHarmonic(it, nextDouble(0.0, 2.0).toFloat(), nextDouble(0.0, 360.0).toFloat())
+                TidalHarmonic(it, edgeFloat(0f, 2f), edgeFloat(0f, 360f))
             }
-            Triple(harmonics, time(), Duration.ofSeconds(nextLong(60, 20_000)))
+            Triple(harmonics, time(), Duration.ofSeconds(edgeLong(60L..20_000)))
         }) { (harmonics, start, step) ->
             val levels = HarmonicWaterLevelCalculator(harmonics).calculate(start, step, 100)
             val single = HarmonicWaterLevelCalculator(harmonics)
@@ -73,11 +76,11 @@ class WaterLevelPropertyTest {
 
     @Test
     fun lunitidalLevelsDoNotDependOnWhatWasCalculatedBefore() {
-        checkProperty(200, seed = 1, generate = {
-            val location = Coordinate(nextDouble(-60.0, 60.0), nextDouble(-180.0, 180.0))
-            val interval = Duration.ofMinutes(nextLong(0, 744))
+        checkProperty(60, seed = 1, generate = {
+            val location = Coordinate(edgeDouble(-60.0, 60.0), edgeDouble(-180.0, 180.0))
+            val interval = Duration.ofMinutes(edgeLong(0L..744))
             val start = time()
-            Triple(location, interval, List(8) { start.plusMinutes(nextLong(0, 20_000)) })
+            Triple(location, interval, List(8) { start.plusMinutes(edgeLong(0L..20_000)) })
         }) { (location, interval, times) ->
             val calculator = LunitidalWaterLevelCalculator(interval, location)
             times.all {

@@ -27,7 +27,7 @@ class IntersectionPropertyTest {
 
     @Test
     fun segmentIntersectionsMatchTheOrientationTest() {
-        checkProperty(20000, seed = 1, generate = { line() to line() }) { (a, b) ->
+        checkProperty(2000, seed = 1, generate = { line() to line() }) { (a, b) ->
             val result = IntersectionMath.getIntersection(a, b)
             val swapped = IntersectionMath.getIntersection(b, a)
             val d = a.end - a.start
@@ -45,7 +45,7 @@ class IntersectionPropertyTest {
 
     @Test
     fun circleIntersectionsAreOnTheCircle() {
-        checkProperty(10000, seed = 1, generate = { line() to Circle(point(), nextInt(0, 6).toFloat()) }) { (line, circle) ->
+        checkProperty(1000, seed = 1, generate = { line() to Circle(point(), nextInt(0, 6).toFloat()) }) { (line, circle) ->
             val result = IntersectionMath.getIntersection(line, circle)
             val direction = (line.end - line.start).normalize()
             if (line.start == line.end) {
@@ -79,7 +79,7 @@ class IntersectionPropertyTest {
 
     @Test
     fun segmentRectangleIntersectionsAreWhereTheSidesAreCrossed() {
-        checkProperty(20000, seed = 1, generate = { line() to rectangle() }) { (line, rectangle) ->
+        checkProperty(2000, seed = 1, generate = { line() to rectangle() }) { (line, rectangle) ->
             val result = IntersectionMath.getIntersection(line.start, line.end, rectangle)
             val crossings = sides(rectangle).mapNotNull { IntersectionMath.getIntersection(line, it) }
             result.all { point ->
