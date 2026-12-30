@@ -1,13 +1,15 @@
 package com.kylecorry.sol.science.geology
 
+import com.kylecorry.sol.math.MathExtensions.toDegrees
 import com.kylecorry.sol.math.arithmetic.Arithmetic.isCloseTo
-import com.kylecorry.sol.units.Bearing
-import com.kylecorry.sol.units.CompassDirection
+import com.kylecorry.sol.math.trigonometry.Trigonometry.cosDegrees
 import com.kylecorry.sol.units.Coordinate
 import com.kylecorry.sol.units.Distance
 import kotlin.math.absoluteValue
+import kotlin.math.asin
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.sin
 
 data class CoordinateBounds(val north: Double, val east: Double, val south: Double, val west: Double) :
     IGeoArea {
@@ -102,11 +104,11 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
     }
 
     fun contains(other: CoordinateBounds): Boolean {
-        return contains(other.northEast) &&
-                contains(other.northWest) &&
-                contains(other.southEast) &&
-                contains(other.southWest) &&
-                contains(other.center)
+        val containsLatitudes = other.south >= south && other.north <= north
+        // How far east of this west edge the other bounds start
+        val offset = (other.west - west).mod(360.0)
+        return containsLatitudes &&
+                (containsAllLongitudes() || offset + other.widthDegrees() <= widthDegrees() + LONGITUDE_TOLERANCE)
     }
 
     fun intersects(other: CoordinateBounds): Boolean {
@@ -140,20 +142,40 @@ data class CoordinateBounds(val north: Double, val east: Double, val south: Doub
 
     companion object {
 
+        private const val LONGITUDE_TOLERANCE = 1e-9
+        private const val SMALLEST_EARTH_RADIUS = 6335439.0
+
         val empty = CoordinateBounds(0.0, 0.0, 0.0, 0.0)
         val world = CoordinateBounds(90.0, 180.0, -90.0, -180.0)
 
+        /**
+         * @return bounds which contain the whole geofence, and are up to 1% larger than needed
+         */
         fun from(geofence: Geofence): CoordinateBounds {
-            val north =
-                geofence.center.plus(geofence.radius, Bearing.from(CompassDirection.North)).latitude
-            val south =
-                geofence.center.plus(geofence.radius, Bearing.from(CompassDirection.South)).latitude
-            val east =
-                geofence.center.plus(geofence.radius, Bearing.from(CompassDirection.East)).longitude
-            val west =
-                geofence.center.plus(geofence.radius, Bearing.from(CompassDirection.West)).longitude
+            val center = geofence.center
+            // The smallest radius of curvature gives the largest angle, so the bounds aren't too small anywhere
+            val angle = geofence.radius.meters().value / SMALLEST_EARTH_RADIUS
+            val north = center.latitude + angle.toDegrees()
+            val south = center.latitude - angle.toDegrees()
 
-            return CoordinateBounds(north, east, south, west)
+            // A circle which reaches a pole covers every longitude
+            if (north >= world.north || south <= world.south) {
+                return CoordinateBounds(
+                    north.coerceAtMost(world.north),
+                    world.east,
+                    south.coerceAtLeast(world.south),
+                    world.west
+                )
+            }
+
+            // The circle is widest at a latitude closer to the pole than its center, not due east and west of it
+            val longitudeDelta = asin(sin(angle) / cosDegrees(center.latitude)).toDegrees()
+            return CoordinateBounds(
+                north,
+                Coordinate.toLongitude(center.longitude + longitudeDelta),
+                south,
+                Coordinate.toLongitude(center.longitude - longitudeDelta)
+            )
         }
 
         fun from(points: List<Coordinate>, checkForFullWorld: Boolean = true): CoordinateBounds {

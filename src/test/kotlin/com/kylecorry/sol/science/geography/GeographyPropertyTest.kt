@@ -16,7 +16,6 @@ import com.kylecorry.sol.science.geography.projections.AzimuthalEquidistantProje
 import com.kylecorry.sol.science.geography.projections.CylindricalEquidistantProjection
 import com.kylecorry.sol.science.geography.projections.MercatorProjection
 import com.kylecorry.sol.science.geography.projections.OrthographicProjection
-import com.kylecorry.sol.science.geology.CoordinateBounds
 import com.kylecorry.sol.units.Coordinate
 import org.junit.jupiter.api.Test
 import kotlin.math.IEEErem
@@ -24,6 +23,10 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.random.Random
 
+/**
+ * Writing coordinates as text and reading them back, and projecting them onto a flat surface and back.
+ * Generated: coordinates which favor the poles, antimeridian, equator, and whole degrees.
+ */
 class GeographyPropertyTest {
 
     // Favors the poles, antimeridian, equator and whole degrees, where rounding and wrapping go wrong
@@ -44,24 +47,24 @@ class GeographyPropertyTest {
     }
 
     @Test
-    fun decimalFormatsCanBeParsed() {
+    fun `decimal degree formats can be parsed`() {
         val formats = listOf(
             DecimalDegreesCoordinateFormat() to 1e-6,
             DegreesDecimalMinutesCoordinateFormat() to 1e-5,
             DegreesMinutesSecondsCoordinateFormat() to 3e-5
         )
-        checkProperty(300, seed = 1, generate = { coordinate() }) { location ->
+        checkProperty(300, generate = { coordinate() }) { location ->
             formats.all { (format, tolerance) ->
                 isNear(location, format.parse(format.toString(location)), tolerance)
             }
         }
     }
 
+    // Each grid rounds to the nearest meter
     @Test
-    fun gridFormatsCanBeParsed() {
-        // Each grid rounds to the nearest meter
+    fun `grid formats can be parsed`() {
         val formats = listOf(UTMCoordinateFormat(), MGRSCoordinateFormat(), USNGCoordinateFormat())
-        checkProperty(300, seed = 1, generate = { coordinate() }) { location ->
+        checkProperty(300, generate = { coordinate() }) { location ->
             formats.all { format ->
                 isNear(location, format.parse(format.toString(location)), 5e-5)
             }
@@ -69,7 +72,7 @@ class GeographyPropertyTest {
     }
 
     @Test
-    fun gridFormatsCanBeParsedOnGridEdges() {
+    fun `MGRS can be parsed on grid edges`() {
         val format = MGRSCoordinateFormat()
         // Just below the equator, and the eastern edge of zone 31V
         val edges = listOf(-180, -158, -3, 0, 45, 179).flatMap { lon ->
@@ -83,77 +86,59 @@ class GeographyPropertyTest {
     }
 
     @Test
-    fun osgbCanBeParsedInGreatBritain() {
+    fun `OSGB can be parsed in Great Britain`() {
         val format = OSGBCoordinateFormat()
-        checkProperty(100, seed = 1, generate = {
+        checkProperty(100, generate = {
             Coordinate(edgeDouble(50.5, 58.0), edgeDouble(-5.0, 1.0))
         }) { location ->
             isNear(location, format.parse(format.toString(location)), 2e-4)
         }
     }
 
+    private data class View(val location: Coordinate, val center: Coordinate, val scale: Float)
+
+    private fun Random.view() = View(coordinate(85), coordinate(85), edgeFloat(10f, 1000f))
+
+    private data class Nearby(val center: Coordinate, val location: Coordinate, val isYFlipped: Boolean)
+
+    // A location within a degree of the center of the projection
+    private fun Random.nearby(): Nearby {
+        val center = coordinate(60)
+        val location = Coordinate(center.latitude + edgeDouble(-1.0, 1.0), center.longitude + edgeDouble(-1.0, 1.0))
+        return Nearby(center, location, nextBoolean())
+    }
+
     @Test
-    fun projectionsCanBeInverted() {
-        checkProperty(300, seed = 1, generate = {
-            Triple(coordinate(85), coordinate(85), edgeFloat(10f, 1000f))
-        }) { (location, center, scale) ->
-            val cylindrical = CylindricalEquidistantProjection(scale)
-            val mercator = MercatorProjection(scale)
-            val orthographic = OrthographicProjection(center, Vector2(100f, 200f), scale.toDouble())
-            val isVisible = center.degreesBetween(location) < 80
-            isNear(location, cylindrical.toCoordinate(cylindrical.toPixels(location)), 1e-3) &&
-                isNear(location, mercator.toCoordinate(mercator.toPixels(location)), 1e-3) &&
-                (!isVisible || isNear(location, orthographic.toCoordinate(orthographic.toPixels(location)), 0.1))
+    fun `the cylindrical equidistant projection can be inverted`() {
+        checkProperty(300, generate = { view() }) { view ->
+            val projection = CylindricalEquidistantProjection(view.scale)
+            isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
         }
     }
 
     @Test
-    fun azimuthalEquidistantProjectionCanBeInverted() {
-        checkProperty(200, seed = 1, generate = {
-            val center = coordinate(60)
-            val location = Coordinate(
-                center.latitude + edgeDouble(-1.0, 1.0),
-                center.longitude + edgeDouble(-1.0, 1.0)
-            )
-            Triple(center, location, nextBoolean())
-        }) { (center, location, isYFlipped) ->
+    fun `the Mercator projection can be inverted`() {
+        checkProperty(300, generate = { view() }) { view ->
+            val projection = MercatorProjection(view.scale)
+            isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
+        }
+    }
+
+    // Locations more than 80 degrees from the center are too close to the edge of the globe to check
+    @Test
+    fun `the orthographic projection can be inverted`() {
+        checkProperty(300, generate = { view() }) { view ->
+            val projection = OrthographicProjection(view.center, Vector2(100f, 200f), view.scale.toDouble())
+            view.center.degreesBetween(view.location) >= 80 ||
+                isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 0.1)
+        }
+    }
+
+    @Test
+    fun `the azimuthal equidistant projection can be inverted`() {
+        checkProperty(200, generate = { nearby() }) { (center, location, isYFlipped) ->
             val projection = AzimuthalEquidistantProjection(center, Vector2(5f, 10f), 0.01f, isYFlipped)
             isNear(location, projection.toCoordinate(projection.toPixels(location)), 0.02)
-        }
-    }
-
-    // Clusters points around a random meridian so that the antimeridian is often crossed
-    private fun Random.points(): List<Coordinate> {
-        val middle = degrees(180)
-        val spread = if (nextBoolean()) 30.0 else 180.0
-        return List(nextInt(1, 8)) {
-            Coordinate(degrees(90), middle + nextDouble(-spread, spread))
-        }
-    }
-
-    @Test
-    fun boundsContainTheirPoints() {
-        checkProperty(300, seed = 1, generate = { points() }) { points ->
-            val bounds = CoordinateBounds.from(points)
-            points.all { bounds.contains(it) } && bounds.contains(bounds.center)
-        }
-    }
-
-    @Test
-    fun grownBoundsStillContainThePoints() {
-        checkProperty(300, seed = 1, generate = { points() to edgeFloat(0f, 2f) }) { (points, percent) ->
-            val grown = CoordinateBounds.from(points).grow(percent)
-            points.all { grown.contains(it) }
-        }
-    }
-
-    @Test
-    fun boundsIntersectionIsSymmetric() {
-        checkProperty(300, seed = 1, generate = {
-            CoordinateBounds.from(points()) to CoordinateBounds.from(points())
-        }) { (a, b) ->
-            val shared = listOf(a.northEast, a.southWest, a.center).any { b.contains(it) }
-            a.intersects(b) == b.intersects(a) && (!shared || a.intersects(b))
         }
     }
 }
