@@ -21,7 +21,8 @@ internal object IntersectionMath {
         val distanceToClosest = toCenter.x * direction.x + toCenter.y * direction.y
         val distanceFromCenter = cross(direction, toCenter)
         val halfChordSquared = square(circle.radius) - square(distanceFromCenter)
-        if (halfChordSquared < 0) {
+        // There is no single line through one point
+        if (line.start == line.end || halfChordSquared < 0) {
             return null
         }
         val halfChord = sqrt(halfChordSquared)
