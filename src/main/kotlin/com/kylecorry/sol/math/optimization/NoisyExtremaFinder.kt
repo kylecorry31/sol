@@ -12,54 +12,8 @@ class NoisyExtremaFinder(private val step: Double = 1.0, private val debounceCou
     }
 
     override fun find(range: Range<Double>, fn: (x: Double) -> Double): List<Extremum> {
-        val last = fn(range.start)
-        var decreasing = last < fn(range.start - debounceCount * step)
-
-        val extrema = mutableListOf<Extremum>()
-
-        var count = 0
-        var savedLevel = last
-
-        var x = range.start
-        var saved = x
-
-        while (x <= range.end + (debounceCount * step)) {
-            val level = fn(x)
-
-            if (decreasing) {
-                if (level < savedLevel) {
-                    savedLevel = level
-                    saved = x
-                    count = 0
-                } else {
-                    count++
-                }
-
-                if (count > debounceCount) {
-                    decreasing = false
-                    count = 0
-                    extrema.add(Extremum(Vector2(saved.toFloat(), savedLevel.toFloat()), false))
-                }
-            } else {
-                if (level > savedLevel) {
-                    savedLevel = level
-                    saved = x
-                    count = 0
-                } else {
-                    count++
-                }
-
-                if (count > debounceCount) {
-                    decreasing = true
-                    count = 0
-                    extrema.add(Extremum(Vector2(saved.toFloat(), savedLevel.toFloat()), true))
-                }
-            }
-
-            x += step
-        }
-
-        return extrema
+        val isDecreasing = fn(range.start) < fn(range.start - debounceCount * step)
+        return find(range.start, range.end + debounceCount * step, step, isDecreasing, fn)
     }
 
     override fun find(values: List<Float>): List<Extremum> {
@@ -67,53 +21,48 @@ class NoisyExtremaFinder(private val step: Double = 1.0, private val debounceCou
         if (values.isEmpty()) {
             return emptyList()
         }
-        val stride = step.toInt()
-        val last = values.first()
-        var decreasing = false
+        val stride = step.toInt().toDouble()
+        return find(0.0, values.lastIndex.toDouble(), stride, false) { values[it.toInt()].toDouble() }
+    }
 
+    private fun find(
+        start: Double,
+        end: Double,
+        stride: Double,
+        isDecreasingAtStart: Boolean,
+        fn: (x: Double) -> Double
+    ): List<Extremum> {
         val extrema = mutableListOf<Extremum>()
-
+        var decreasing = isDecreasingAtStart
         var count = 0
-        var savedLevel = last
+        var saved = start
+        var savedLevel = fn(start)
+        var x = start
 
-        var x = 0
-        var saved = 0
+        while (x <= end) {
+            val level = fn(x)
+            val isFurther = if (decreasing) level < savedLevel else level > savedLevel
 
-        while (x <= values.lastIndex) {
-            val level = values[x]
-
-            if (decreasing) {
-                if (level < savedLevel) {
-                    savedLevel = level
-                    saved = x
-                    count = 0
-                } else {
-                    count++
-                }
-
-                if (count > debounceCount) {
-                    decreasing = false
-                    count = 0
-                    extrema.add(Extremum(Vector2(saved.toFloat(), savedLevel), false))
-                }
+            if (isFurther) {
+                savedLevel = level
+                saved = x
+                count = 0
             } else {
-                if (level > savedLevel) {
-                    savedLevel = level
-                    saved = x
-                    count = 0
-                } else {
-                    count++
-                }
+                count++
+            }
 
-                if (count > debounceCount) {
-                    decreasing = true
-                    count = 0
-                    extrema.add(Extremum(Vector2(saved.toFloat(), savedLevel), true))
-                }
+            // A run of equal values hasn't turned around yet
+            if (count > debounceCount && level != savedLevel) {
+                extrema.add(Extremum(Vector2(saved.toFloat(), savedLevel.toFloat()), !decreasing))
+                decreasing = !decreasing
+                count = 0
+                // The next extremum may be one of the values that confirmed this one, so revisit them
+                x = saved
             }
 
             x += stride
         }
+
         return extrema
     }
 }
