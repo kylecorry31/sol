@@ -158,7 +158,7 @@ class LoessFilter2D(
                 } else {
                     tricube(abs(dx) * inverseMaxDistance) * robustnessWeights[j]
                 }
-                if (weight <= 0.0) {
+                if (weight <= MIN_WEIGHT) {
                     continue
                 }
                 val y = ys[j]
@@ -255,8 +255,11 @@ class LoessFilter2D(
     }
 
     companion object {
-        // The resolution of the normalized Y values
-        private val NOISE = 1f.ulp
+        // The rounding error of a fit to the normalized values, which can be many times their resolution
+        private val NOISE = 64 * 1f.ulp
+
+        // Rounding can give a point on the edge of the span a tiny weight instead of none
+        private const val MIN_WEIGHT = 1e-12
 
         // The smallest variance of the weighted x values (relative to the squared max distance) that a slope is fit to
         private const val MIN_RELATIVE_VARIANCE = 1e-5

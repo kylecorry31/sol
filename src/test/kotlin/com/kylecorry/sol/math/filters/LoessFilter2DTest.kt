@@ -439,4 +439,23 @@ internal class LoessFilter2DTest {
     private fun profile(index: Int): Float {
         return 100f + 20f * sin(index * 0.03f)
     }
+
+    @Test
+    fun robustnessIterationsDoNotRejectPointsForRoundingError() {
+        val points = listOf(789f, 209f, 788f, 20f, 727f, 351f, 492f).map { Vector2(it, 5 * it + 3) }
+
+        val smoothed = LoessFilter2D(0.5f).filter(points)
+
+        points.indices.forEach { assertEquals(points[it].y, smoothed[it].y, 0.1f) }
+    }
+
+    @Test
+    fun pointsOnTheEdgeOfTheSpanHaveNoWeight() {
+        val points = listOf(0f, 1000f, 477f, 479f, 1f, 235f).map { Vector2(it, -5 * it - 100) }
+
+        val smoothed = LoessFilter2D(0.5f).filter(points)
+
+        // The points at 0 and 1 are too close together to fit a slope, so their average is used
+        points.indices.forEach { assertEquals(points[it].y, smoothed[it].y, 3f) }
+    }
 }
