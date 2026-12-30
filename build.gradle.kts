@@ -82,6 +82,12 @@ configurations.named("testRuntimeClasspath") {
 
 tasks.test {
     useJUnitPlatform()
+    // Let a scheduled build check more inputs in the property tests
+    listOf("lynx.seed", "lynx.iterations.multiplier").forEach { name ->
+        providers.systemProperty(name).orNull?.let { systemProperty(name, it) }
+    }
+    // Property failures report the seed and input in the message
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     javaLauncher = javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(17)
     }

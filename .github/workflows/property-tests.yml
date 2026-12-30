@@ -1,0 +1,27 @@
+name: Property tests
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+jobs:
+  property-tests:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: set up JDK 17
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: 17
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      # A failure reports its seed. Replay it with -Dlynx.seed=<seed> and the same multiplier.
+      - name: Check the properties with new inputs
+        run: ./gradlew test --tests '*PropertyTest' -Dlynx.seed=random -Dlynx.iterations.multiplier=500
