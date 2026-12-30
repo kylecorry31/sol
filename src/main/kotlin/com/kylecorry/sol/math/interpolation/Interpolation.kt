@@ -8,8 +8,11 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.ulp
 
 object Interpolation {
+
+    private const val ROUNDING_ULPS = 4
 
     fun resample(
         interpolator: Interpolator,
@@ -195,8 +198,11 @@ object Interpolation {
         end: Double,
         multiple: Double
     ): DoubleArray {
-        val startMultiple = ceil(start / multiple).toInt()
-        val endMultiple = floor(end / multiple).toInt()
+        // The division can miss a whole number by rounding, such as 0.14 / 0.01
+        val first = start / multiple
+        val last = end / multiple
+        val startMultiple = ceil(first - ROUNDING_ULPS * first.ulp).toInt()
+        val endMultiple = floor(last + ROUNDING_ULPS * last.ulp).toInt()
         val size = endMultiple - startMultiple + 1
         if (size <= 0) return DoubleArray(0)
 
@@ -214,8 +220,11 @@ object Interpolation {
         end: Float,
         multiple: Float
     ): FloatArray {
-        val startMultiple = ceil(start / multiple).toInt()
-        val endMultiple = floor(end / multiple).toInt()
+        // The division can miss a whole number by rounding, such as 0.14 / 0.01
+        val first = start / multiple
+        val last = end / multiple
+        val startMultiple = ceil(first - ROUNDING_ULPS * first.ulp).toInt()
+        val endMultiple = floor(last + ROUNDING_ULPS * last.ulp).toInt()
         val size = endMultiple - startMultiple + 1
         if (size <= 0) return FloatArray(0)
 
