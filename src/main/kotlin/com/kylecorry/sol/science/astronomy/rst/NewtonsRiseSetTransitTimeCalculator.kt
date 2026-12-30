@@ -268,7 +268,7 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
         val transitHour = if (abs(transitError.IEEErem(1.0)) < CONVERGED_TOLERANCE) transitDayFraction * 24 else null
 
         // When the body only grazes the standard altitude, it may never reach it
-        fun getCrossingHour(dayFraction: Double): Double? {
+        fun getCrossingHour(dayFraction: Double, isRise: Boolean): Double? {
             val error = getRiseSetAdjustment(
                 apparentSidereal,
                 dayFraction,
@@ -279,11 +279,14 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
                 withRefraction,
                 standardAltitude,
             )
-            return if (abs(error) < CONVERGED_TOLERANCE) dayFraction * 24 else null
+            // A body rises before it crosses the meridian and sets after, but the search can land on either
+            val hourAngle = -getTransitAdjustment(apparentSidereal, dayFraction, coordinates, location)
+            val isBeforeTransit = hourAngle.IEEErem(1.0) < 0
+            return if (abs(error) < CONVERGED_TOLERANCE && isBeforeTransit == isRise) dayFraction * 24 else null
         }
 
-        val riseHour = getCrossingHour(riseDayFraction)
-        val setHour = getCrossingHour(setDayFraction)
+        val riseHour = getCrossingHour(riseDayFraction, true)
+        val setHour = getCrossingHour(setDayFraction, false)
 
         return Triple(riseHour, transitHour, setHour)
     }

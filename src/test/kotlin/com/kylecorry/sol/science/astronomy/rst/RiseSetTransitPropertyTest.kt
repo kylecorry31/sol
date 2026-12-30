@@ -13,6 +13,7 @@ import com.kylecorry.sol.science.astronomy.stars.STAR_CATALOG
 import com.kylecorry.sol.science.astronomy.units.toUniversalTime
 import com.kylecorry.sol.time.Time
 import com.kylecorry.sol.units.Coordinate
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.time.LocalDate
@@ -80,6 +81,15 @@ class RiseSetTransitPropertyTest {
         checkProperty(1000, seed = 1, generate = { case() }) {
             eventsMatchTheAltitude(it, it.calculate(NewtonsRiseSetTransitTimeCalculator()))
         }
+    }
+
+    @Test
+    fun newtonsRiseIsNotTheSetWhenTheSunBarelyDipsBelow() {
+        // The sun is below -12 degrees for half an hour just after midnight
+        val location = Coordinate(-55.0, -155.8099822)
+        val date = LocalDate.of(2013, 12, 10).atStartOfDay(Time.getApproximateTimeZone(location))
+        val case = Case("Sun", Sun(), -12.0, date, location)
+        assertTrue(eventsMatchTheAltitude(case, case.calculate(NewtonsRiseSetTransitTimeCalculator())))
     }
 
     @Test
