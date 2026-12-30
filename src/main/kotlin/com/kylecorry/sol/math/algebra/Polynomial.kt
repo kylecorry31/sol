@@ -106,6 +106,9 @@ class Polynomial(terms: List<PolynomialTerm>) {
     }
 
     companion object {
+        // A minus sign which starts a term, rather than one in an exponent or scientific notation
+        private val SUBTRACTION = Regex("(?<![eE^])-")
+
         fun of(vararg terms: PolynomialTerm): Polynomial {
             return Polynomial(terms.toList())
         }
@@ -128,7 +131,7 @@ class Polynomial(terms: List<PolynomialTerm>) {
         fun of(equation: String): Polynomial {
             val terms = equation
                 .replace(" ", "")
-                .replace("-", "+-")
+                .replace(SUBTRACTION, "+-")
                 .replace("^", "")
                 .split("+")
                 .filter { it.isNotEmpty() }
