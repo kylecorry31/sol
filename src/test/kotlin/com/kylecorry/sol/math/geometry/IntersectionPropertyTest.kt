@@ -63,4 +63,28 @@ class IntersectionPropertyTest {
             }
         }
     }
+
+    private fun Random.rectangle(): Rectangle {
+        val left = nextInt(-5, 4)
+        val bottom = nextInt(-5, 4)
+        return Rectangle(left.toFloat(), (bottom + nextInt(1, 6)).toFloat(), (left + nextInt(1, 6)).toFloat(), bottom.toFloat())
+    }
+
+    private fun sides(rectangle: Rectangle) = listOf(
+        Line(rectangle.topLeft, rectangle.topRight),
+        Line(rectangle.bottomLeft, rectangle.bottomRight),
+        Line(rectangle.topLeft, rectangle.bottomLeft),
+        Line(rectangle.topRight, rectangle.bottomRight)
+    )
+
+    @Test
+    fun segmentRectangleIntersectionsAreWhereTheSidesAreCrossed() {
+        checkProperty(20000, seed = 1, generate = { line() to rectangle() }) { (line, rectangle) ->
+            val result = IntersectionMath.getIntersection(line.start, line.end, rectangle)
+            val crossings = sides(rectangle).mapNotNull { IntersectionMath.getIntersection(line, it) }
+            result.all { point ->
+                distanceToSegment(point, line) < 1e-3f && sides(rectangle).any { distanceToSegment(point, it) < 1e-3f }
+            } && crossings.all { crossing -> result.any { it.distanceTo(crossing) < 1e-3f } }
+        }
+    }
 }

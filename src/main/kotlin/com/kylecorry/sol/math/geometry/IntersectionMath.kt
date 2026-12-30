@@ -11,6 +11,8 @@ import kotlin.math.sqrt
 
 internal object IntersectionMath {
 
+    private const val RELATIVE_TOLERANCE = 1e-6f
+
     /**
      * Get the intersection of the circle and the infinite line which passes through the line segment
      * @return the distances from the start of the line segment (negative is before the start)
@@ -67,14 +69,27 @@ internal object IntersectionMath {
         val top = inverse?.let { Vector2(inverse.evaluate(rectangle.top), rectangle.top) }
         val bottom = inverse?.let { Vector2(inverse.evaluate(rectangle.bottom), rectangle.bottom) }
 
+        val tolerance = getTolerance(rectangle)
         return listOfNotNull(
             left,
             right,
             top,
             bottom
         )
-            .filter { rectangle.contains(it) }
-            .distinct()
+            .filter {
+                it.x in rectangle.left - tolerance..rectangle.right + tolerance &&
+                    it.y in rectangle.bottom - tolerance..rectangle.top + tolerance
+            }
+            .map {
+                Vector2(
+                    it.x.coerceIn(rectangle.left, rectangle.right),
+                    it.y.coerceIn(rectangle.bottom, rectangle.top)
+                )
+            }
+            // A corner is found by two sides, which may not round the same
+            .fold(emptyList()) { points, point ->
+                if (points.any { it.distanceTo(point) <= tolerance }) points else points + point
+            }
     }
 
     fun getIntersection(a: Vector2, b: Vector2, rectangle: Rectangle): List<Vector2> {
@@ -85,7 +100,22 @@ internal object IntersectionMath {
         val maxX = maxOf(a.x, b.x)
         val minY = minOf(a.y, b.y)
         val maxY = maxOf(a.y, b.y)
-        return intersection.filter { it.x in minX..maxX && it.y in minY..maxY }
+        val tolerance = getTolerance(rectangle)
+        return intersection.filter {
+            it.x in minX - tolerance..maxX + tolerance && it.y in minY - tolerance..maxY + tolerance
+        }
+    }
+
+    // How far a point may be from an edge and still be on it, to allow for float rounding
+    private fun getTolerance(rectangle: Rectangle): Float {
+        val largest = maxOf(
+            rectangle.left.absoluteValue,
+            rectangle.right.absoluteValue,
+            rectangle.top.absoluteValue,
+            rectangle.bottom.absoluteValue,
+            1f
+        )
+        return largest * RELATIVE_TOLERANCE
     }
 
     private fun cross(a: Vector2, b: Vector2): Float {
