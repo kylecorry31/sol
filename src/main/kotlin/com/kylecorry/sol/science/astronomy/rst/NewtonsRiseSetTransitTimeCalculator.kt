@@ -25,6 +25,7 @@ import com.kylecorry.sol.time.Time.plusHours
 import com.kylecorry.sol.units.Coordinate
 import com.kylecorry.sol.units.Distance
 import java.time.ZonedDateTime
+import kotlin.math.IEEErem
 import kotlin.math.abs
 import kotlin.math.acos
 
@@ -174,9 +175,9 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
         )
             ?: return RiseSetTransitTimes(null, null, null)
 
-        val rise = ut.plusHours(times.first).toLocal(date.zone)
-        val transit = ut.plusHours(times.second).toLocal(date.zone)
-        val set = ut.plusHours(times.third).toLocal(date.zone)
+        val rise = times.first?.let { ut.plusHours(it).toLocal(date.zone) }
+        val transit = times.second?.let { ut.plusHours(it).toLocal(date.zone) }
+        val set = times.third?.let { ut.plusHours(it).toLocal(date.zone) }
 
         return RiseSetTransitTimes(rise, transit, set)
     }
@@ -206,7 +207,7 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
         withRefraction: Boolean,
         coordinates: Triple<EquatorialCoordinate, EquatorialCoordinate, EquatorialCoordinate>,
         distances: Triple<Distance, Distance, Distance>?
-    ): Triple<Double, Double, Double>? {
+    ): Triple<Double?, Double?, Double?>? {
         val apparentSidereal = getApparentSiderealTime(ut)
         val hourAngle = getHourAngle(standardAltitude, location, coordinates.second) ?: return null
         check(hourAngle in 0.0..180.0) { "Hour angle is invalid" }
@@ -262,9 +263,27 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
             }
         }
 
-        val riseHour = riseDayFraction * 24
-        val transitHour = transitDayFraction * 24
-        val setHour = setDayFraction * 24
+        // There is no transit on some days, in which case the search wraps around the day without converging
+        val transitError = getTransitAdjustment(apparentSidereal, transitDayFraction, coordinates, location)
+        val transitHour = if (abs(transitError.IEEErem(1.0)) < CONVERGED_TOLERANCE) transitDayFraction * 24 else null
+
+        // When the body only grazes the standard altitude, it may never reach it
+        fun getCrossingHour(dayFraction: Double): Double? {
+            val error = getRiseSetAdjustment(
+                apparentSidereal,
+                dayFraction,
+                coordinates,
+                distances,
+                date,
+                location,
+                withRefraction,
+                standardAltitude,
+            )
+            return if (abs(error) < CONVERGED_TOLERANCE) dayFraction * 24 else null
+        }
+
+        val riseHour = getCrossingHour(riseDayFraction)
+        val setHour = getCrossingHour(setDayFraction)
 
         return Triple(riseHour, transitHour, setHour)
     }
@@ -429,6 +448,7 @@ internal class NewtonsRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculat
     companion object {
         private const val MAX_ITERATIONS = 20
         private const val DONE_THRESHOLD = 0.0001
+        private const val CONVERGED_TOLERANCE = 0.001
     }
 
 }

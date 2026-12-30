@@ -35,7 +35,7 @@
     <ID>LongParameterList:NeuralNetwork.kt:NeuralNetwork$fun fitClasses: Float</ID>
     <ID>LongParameterList:NewtonsRiseSetTransitTimeCalculator.kt:NewtonsRiseSetTransitTimeCalculator$private fun calculateHelper: RiseSetTransitTimes</ID>
     <ID>LongParameterList:NewtonsRiseSetTransitTimeCalculator.kt:NewtonsRiseSetTransitTimeCalculator$private fun getRiseSetAdjustment: Double</ID>
-    <ID>LongParameterList:NewtonsRiseSetTransitTimeCalculator.kt:NewtonsRiseSetTransitTimeCalculator$private fun getRiseSetTransitTimes: Triple&lt;Double, Double, Double&gt;?</ID>
+    <ID>LongParameterList:NewtonsRiseSetTransitTimeCalculator.kt:NewtonsRiseSetTransitTimeCalculator$private fun getRiseSetTransitTimes: Triple&lt;Double?, Double?, Double?&gt;?</ID>
     <ID>LongParameterList:NewtonsRiseSetTransitTimeCalculator.kt:NewtonsRiseSetTransitTimeCalculator$private fun getTransitTimesHelper: RiseSetTransitTimes</ID>
     <ID>LongParameterList:Physics.kt:Physics$fun getVelocityVectorForImpact: Vector2</ID>
     <ID>LongParameterList:PlanetLocator.kt:Planet</ID>
