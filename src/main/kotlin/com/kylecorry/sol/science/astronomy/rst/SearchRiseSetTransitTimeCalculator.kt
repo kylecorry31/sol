@@ -30,7 +30,7 @@ internal class SearchRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculato
             withRefraction,
             withParallax
         )
-        val eventTimeRanges = findHourlyEventRanges(parameters, date)
+        val eventTimeRanges = findEventRanges(parameters, date)
 
         // Narrow down the actual times
         val rise = eventTimeRanges.rise?.let {
@@ -64,7 +64,7 @@ internal class SearchRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculato
         return Range(times.start.toInstant() - SEARCH_PRECISION, times.end.toInstant() + SEARCH_PRECISION)
     }
 
-    private fun findHourlyEventRanges(
+    private fun findEventRanges(
         parameters: SearchParameters,
         date: ZonedDateTime
     ): EventTimeRanges {
@@ -79,7 +79,7 @@ internal class SearchRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculato
         var transitTimeRange: Range<ZonedDateTime>? = null
 
         while (lastTime < endOfDay) {
-            val time = minOf(lastTime.plusHours(SEARCH_INTERVAL_HOURS), endOfDay)
+            val time = minOf(lastTime.plusMinutes(SEARCH_INTERVAL_MINUTES), endOfDay)
             val altitude = getAltitude(parameters, time)
 
             if (lastAltitude >= parameters.standardAltitude && altitude < parameters.standardAltitude) {
@@ -146,7 +146,7 @@ internal class SearchRiseSetTransitTimeCalculator : IRiseSetTransitTimeCalculato
     )
 
     companion object {
-        private const val SEARCH_INTERVAL_HOURS = 1L
+        private const val SEARCH_INTERVAL_MINUTES = 10L
         private val SEARCH_PRECISION = Duration.ofMinutes(1)
     }
 }

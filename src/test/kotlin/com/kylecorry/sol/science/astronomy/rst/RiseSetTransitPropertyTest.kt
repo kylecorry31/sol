@@ -79,4 +79,43 @@ class RiseSetTransitPropertyTest {
             eventsMatchTheAltitude(it, it.calculate(NewtonsRiseSetTransitTimeCalculator()))
         }
     }
+
+    @Test
+    fun searchEventsMatchTheAltitude() {
+        checkProperty(3000, seed = 1, generate = { case() }) {
+            eventsMatchTheAltitude(it, it.calculate(SearchRiseSetTransitTimeCalculator()))
+        }
+    }
+
+    @Test
+    fun calculatorsAgree() {
+        val isClose = { a: ZonedDateTime?, b: ZonedDateTime?, minutes: Long ->
+            // There can be two of an event in a day, just after it starts and just before it ends, and each
+            // calculator may pick either
+            a == null || b == null || Duration.between(a, b).abs().let {
+                it <= Duration.ofMinutes(minutes) || it >= Duration.ofHours(23)
+            }
+        }
+        checkProperty(3000, seed = 1, generate = { case() }) {
+            val newtons = it.calculate(NewtonsRiseSetTransitTimeCalculator())
+            val search = it.calculate(SearchRiseSetTransitTimeCalculator())
+            // Newton's transit is when the body crosses the meridian, while the search finds the highest altitude,
+            // which differs by a few minutes for the moon
+            isClose(newtons.rise, search.rise, 5) && isClose(newtons.transit, search.transit, 15) &&
+                isClose(newtons.set, search.set, 5)
+        }
+    }
+
+    @Test
+    fun everyHorizonCrossingIsReported() {
+        checkProperty(3000, seed = 1, generate = { case() }) { case ->
+            val times = case.calculate(RobustRiseSetTransitTimeCalculator())
+            // Keep away from midnight, where an event could belong to either day
+            val altitudes = (3..141).map { case.altitude(case.date.plusMinutes(it * 10L)) - case.standardAltitude }
+            val crossings = altitudes.zipWithNext()
+            val rises = crossings.any { (a, b) -> a < -0.5 && b > 0.5 || a < 0 && b >= 0 }
+            val sets = crossings.any { (a, b) -> a >= 0 && b < 0 }
+            (!rises || times.rise != null) && (!sets || times.set != null)
+        }
+    }
 }
