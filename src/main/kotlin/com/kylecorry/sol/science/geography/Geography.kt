@@ -422,7 +422,8 @@ object Geography {
             sin(deltaLatitude / 2),
             2
         ) + cosDegrees(from.latitude) * cosDegrees(to.latitude) * power(sin(deltaLongitude / 2), 2)
-        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
+        // Rounding can put antipodal points just over 1
+        val c = 2 * atan2(sqrt(a), sqrt((1 - a).coerceAtLeast(0.0)))
         return (radius * c).toFloat()
     }
 
