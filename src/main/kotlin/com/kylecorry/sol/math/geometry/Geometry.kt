@@ -7,13 +7,14 @@ import com.kylecorry.sol.math.arithmetic.Arithmetic
 import com.kylecorry.sol.math.arithmetic.Arithmetic.square
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.absoluteValue
 import kotlin.math.acos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sqrt
 
 object Geometry {
+    private const val LINE_TOLERANCE = 0.00001
+
     // INTERSECTIONS
 
     fun getIntersection(line: Line, circle: Circle): Line? {
@@ -67,14 +68,17 @@ object Geometry {
     // CONTAINS
 
     fun contains(line: Line, point: Vector2): Boolean {
-        // Vertical line
-        if (line.isVertical) {
-            return point.x == line.start.x && point.y >= line.bottom().y && point.y <= line.top().y
+        val isWithinEnds = point.x >= line.left().x && point.x <= line.right().x &&
+                point.y >= line.bottom().y && point.y <= line.top().y
+        if (!isWithinEnds) {
+            return false
         }
 
-        val eval = line.equation().evaluate(point.x)
-
-        return (eval - point.y).absoluteValue < 0.00001f && point.x >= line.left().x && point.x <= line.right().x
+        // In doubles, a point exactly on the line has a cross product of zero no matter how large the values are
+        val dx = line.end.x.toDouble() - line.start.x
+        val dy = line.end.y.toDouble() - line.start.y
+        val cross = dx * (point.y.toDouble() - line.start.y) - dy * (point.x.toDouble() - line.start.x)
+        return abs(cross) <= LINE_TOLERANCE * hypot(dx, dy)
     }
 
     fun contains(circle: Circle, point: Vector2): Boolean {

@@ -23,31 +23,47 @@ data class Polygon(val vertices: List<Vector2>) {
     }
 
     fun signedArea(): Float {
-        var area2 = 0f
-        for (i in vertices.indices) {
-            val next = vertices[getIndex(i + 1)]
-            area2 += vertices[i].x * next.y - next.x * vertices[i].y
+        var area2 = 0.0
+        forEachSide { x1, y1, x2, y2 ->
+            area2 += x1 * y2 - x2 * y1
         }
-        return area2 / 2f
+        return (area2 / 2).toFloat()
     }
 
     fun centroid(): Vector2 {
-        var cx = 0f
-        var cy = 0f
-        var area2 = 0f
-        for (i in vertices.indices) {
-            val next = vertices[getIndex(i + 1)]
-            val cross = vertices[i].x * next.y - next.x * vertices[i].y
+        var cx = 0.0
+        var cy = 0.0
+        var area2 = 0.0
+        forEachSide { x1, y1, x2, y2 ->
+            val cross = x1 * y2 - x2 * y1
             area2 += cross
-            cx += (vertices[i].x + next.x) * cross
-            cy += (vertices[i].y + next.y) * cross
+            cx += (x1 + x2) * cross
+            cy += (y1 + y2) * cross
         }
+        val origin = vertices.firstOrNull() ?: Vector2.zero
         val area = area2 / 2
-        if (Arithmetic.isZero(area)) {
-            return vertices.firstOrNull() ?: Vector2.zero
+        if (Arithmetic.isZero(area.toFloat())) {
+            return origin
         }
 
-        return Vector2(cx / (6f * area), cy / (6f * area))
+        return Vector2((origin.x + cx / (6 * area)).toFloat(), (origin.y + cy / (6 * area)).toFloat())
+    }
+
+    /**
+     * The coordinates are relative to the first vertex, so that precision isn't lost far from the origin
+     */
+    private inline fun forEachSide(action: (x1: Double, y1: Double, x2: Double, y2: Double) -> Unit) {
+        val origin = vertices.firstOrNull() ?: return
+        for (i in vertices.indices) {
+            val start = vertices[i]
+            val end = vertices[getIndex(i + 1)]
+            action(
+                start.x.toDouble() - origin.x,
+                start.y.toDouble() - origin.y,
+                end.x.toDouble() - origin.x,
+                end.y.toDouble() - origin.y
+            )
+        }
     }
 
     fun isConvex(): Boolean {
