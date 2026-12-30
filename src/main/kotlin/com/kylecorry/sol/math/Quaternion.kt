@@ -1,12 +1,14 @@
 package com.kylecorry.sol.math
 
 import com.kylecorry.sol.math.MathExtensions.toDegrees
+import com.kylecorry.sol.math.arithmetic.Arithmetic
 import com.kylecorry.sol.math.trigonometry.Trigonometry.cosDegrees
 import com.kylecorry.sol.math.trigonometry.Trigonometry.sinDegrees
 import kotlin.math.absoluteValue
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan2
+import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.withSign
@@ -115,6 +117,7 @@ object QuaternionMath {
     const val Y = 1
     const val Z = 2
     const val W = 3
+    private const val GIMBAL_LOCK_THRESHOLD = 0.999999f
 
     fun fromEuler(euler: FloatArray, out: FloatArray) {
         val cosY = cosDegrees(euler[2] / 2.0)
@@ -149,16 +152,21 @@ object QuaternionMath {
     }
 
     fun toEuler(quat: FloatArray, out: FloatArray) {
+        val sinP = 2 * (quat[W] * quat[Y] - quat[Z] * quat[X])
+
+        // Pointing straight up or down, roll and yaw turn about the same axis, so it is all given to yaw
+        if (sinP.absoluteValue >= GIMBAL_LOCK_THRESHOLD) {
+            out[0] = 0f
+            out[1] = 90f.withSign(sinP)
+            out[2] = Arithmetic.wrap(-2 * atan2(quat[X], quat[W]).toDegrees() * sinP.sign, -180f, 180f)
+            return
+        }
+
         val yaw = atan2(
             2 * (quat[W] * quat[Z] + quat[X] * quat[Y]),
             1 - 2 * (quat[Y] * quat[Y] + quat[Z] * quat[Z])
         )
-        val sinP = 2 * (quat[W] * quat[Y] - quat[Z] * quat[X])
-        val pitch = if (sinP.absoluteValue >= 1) {
-            (Math.PI / 2).withSign(sinP.toDouble()).toFloat()
-        } else {
-            asin(sinP)
-        }
+        val pitch = asin(sinP)
         val roll = atan2(
             2 * (quat[W] * quat[X] + quat[Y] * quat[Z]),
             1 - 2 * (quat[X] * quat[X] + quat[Y] * quat[Y])
