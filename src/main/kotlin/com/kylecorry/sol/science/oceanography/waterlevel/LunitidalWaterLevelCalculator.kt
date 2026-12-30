@@ -1,12 +1,12 @@
 package com.kylecorry.sol.science.oceanography.waterlevel
 
 import com.kylecorry.sol.math.Range
-import com.kylecorry.sol.math.RingBuffer
 import com.kylecorry.sol.science.astronomy.Astronomy
 import com.kylecorry.sol.science.oceanography.Tide
 import com.kylecorry.sol.time.Time
 import com.kylecorry.sol.units.Coordinate
 import java.time.Duration
+import java.time.LocalTime
 import java.time.ZonedDateTime
 
 class LunitidalWaterLevelCalculator(
@@ -22,7 +22,12 @@ class LunitidalWaterLevelCalculator(
         }
     }
 
-    private val moonTransitCache = RingBuffer<ZonedDateTime>(CACHE_SIZE)
+    private val moonTransitCache =
+        object : LinkedHashMap<Pair<ZonedDateTime, Coordinate>, ZonedDateTime?>() {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<Pair<ZonedDateTime, Coordinate>, ZonedDateTime?>
+            ) = size > CACHE_SIZE
+        }
     private val antipodeLocation = location.antipode
     private var cachedCalculator: IWaterLevelCalculator? = null
     private var cachedCalculatorTideStart: Tide? = null
@@ -122,65 +127,23 @@ class LunitidalWaterLevelCalculator(
         return getClosestTime(time, getTideTimes(time, lowLunitidalInterval ?: lunitidalInterval), isNext)
     }
 
-    private fun getUpperMoonTransit(time: ZonedDateTime): ZonedDateTime? {
-        return Astronomy.getMoonEvents(time, location).transit
-    }
-
-    private fun getLowerMoonTransit(time: ZonedDateTime): ZonedDateTime? {
-        return Astronomy.getMoonEvents(
-            time.withZoneSameInstant(
-                Time.getApproximateTimeZone(
-                    antipodeLocation
-                )
-            ), antipodeLocation
-        ).transit
-    }
-
-    private fun isBetween(time: ZonedDateTime, start: ZonedDateTime, end: ZonedDateTime): Boolean {
-        return time.isAfter(start) && time.isBefore(end)
-    }
-
     private fun getTideTimes(time: ZonedDateTime, interval: Duration): List<ZonedDateTime> {
-        val tides = moonTransitCache.toList().map { it.plus(interval) }.toMutableList()
-
-        val hasTideBefore =
-            tides.any { isBetween(it, time.minus(TIME_BETWEEN_TIDES_MAX), time) }
-        val hasTideAfter =
-            tides.any { isBetween(it, time, time.plus(TIME_BETWEEN_TIDES_MAX)) }
-
-        if (!hasTideBefore) {
-            populateTidesForTime(time, tides, interval, true)
-        }
-
-        if (!hasTideAfter) {
-            populateTidesForTime(time, tides, interval, false)
-        }
-
-        return tides
+        // The days around the transit which would cause a tide now, so the result doesn't depend on past calls
+        val transitTime = time.minus(interval)
+        val antipodeTime = transitTime.withZoneSameInstant(Time.getApproximateTimeZone(antipodeLocation))
+        val upper = (-1L..1L).mapNotNull { getMoonTransit(transitTime.plusDays(it), location) }
+        val lower = (-1L..1L).mapNotNull { getMoonTransit(antipodeTime.plusDays(it), antipodeLocation) }
+        return (upper + lower).map { it.plus(interval) }
     }
 
-    private fun populateTidesForTime(
-        startTime: ZonedDateTime,
-        tides: MutableList<ZonedDateTime>,
-        interval: Duration,
-        isBefore: Boolean
-    ) {
-        val offsetMultiplier = if (isBefore) -1 else 1
-        repeat(SEARCH_MAX_DAYS) { index ->
-            check(index < SEARCH_MAX_DAYS)
-            val time = startTime.plusDays(offsetMultiplier * index.toLong())
-            validateSearchTime(time, startTime, isBefore)
-
-            val upper = getUpperMoonTransit(time)
-            val lower = getLowerMoonTransit(time)
-            addTransitIfMissing(upper, tides, interval)
-            addTransitIfMissing(lower, tides, interval)
-
-            val times = listOf(upper?.plus(interval), lower?.plus(interval))
-            val closest = getClosestTime(startTime, times, !isBefore)
-            if (closest != null && isClosestTimeInRange(startTime, closest, offsetMultiplier, isBefore)) {
-                return
+    private fun getMoonTransit(time: ZonedDateTime, location: Coordinate): ZonedDateTime? {
+        val day = time.toLocalDate().atTime(LocalTime.NOON).atZone(time.zone)
+        val key = day to location
+        synchronized(moonTransitCache) {
+            if (key !in moonTransitCache) {
+                moonTransitCache[key] = Astronomy.getMoonEvents(day, location).transit
             }
+            return moonTransitCache[key]
         }
     }
 
@@ -196,54 +159,7 @@ class LunitidalWaterLevelCalculator(
         }
     }
 
-    private fun validateSearchTime(time: ZonedDateTime, startTime: ZonedDateTime, isBefore: Boolean) {
-        if (isBefore) {
-            check(time == startTime || time.isBefore(startTime))
-        } else {
-            check(time == startTime || time.isAfter(startTime))
-        }
-    }
-
-    private fun addTransitIfMissing(
-        transit: ZonedDateTime?,
-        tides: MutableList<ZonedDateTime>,
-        interval: Duration
-    ) {
-        if (transit == null) {
-            return
-        }
-
-        val tideTime = transit.plus(interval)
-        if (tides.contains(tideTime)) {
-            return
-        }
-
-        val wasAddedToTides = tides.add(tideTime)
-        check(wasAddedToTides)
-        val wasAddedToCache = moonTransitCache.add(transit)
-        check(wasAddedToCache)
-    }
-
-    private fun isClosestTimeInRange(
-        startTime: ZonedDateTime,
-        closest: ZonedDateTime,
-        offsetMultiplier: Int,
-        isBefore: Boolean
-    ): Boolean {
-        val furthestTime = startTime.plus(TIME_BETWEEN_TIDES_MAX.multipliedBy(offsetMultiplier.toLong()))
-
-        if (isBefore) {
-            check(furthestTime.isBefore(startTime))
-            return isBetween(closest, furthestTime, startTime)
-        }
-
-        check(furthestTime.isAfter(startTime))
-        return isBetween(closest, startTime, furthestTime)
-    }
-
     companion object {
-        private val TIME_BETWEEN_TIDES_MAX = Duration.ofHours(14)
-        private const val SEARCH_MAX_DAYS = 2
         private const val CACHE_SIZE = 24
     }
 }
