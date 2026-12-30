@@ -9,9 +9,19 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.Temporal
 import kotlin.random.Random
 
+/**
+ * Rounding times, taking readings over a range, and daylight savings.
+ * Generated: times from 1970 to 2033 in zones with unusual offsets and daylight savings rules.
+ */
 class TimePropertyTest {
+
+    private data class Readings(val start: ZonedDateTime, val length: Duration, val step: Duration) {
+        val end: ZonedDateTime get() = start.plus(length)
+        val times get() = Time.getReadings(start, end, step) { it }.map { it.time }
+    }
 
     private val zones = listOf(
         "UTC", "America/New_York", "Europe/London", "Australia/Lord_Howe", "America/Santiago",
@@ -23,33 +33,49 @@ class TimePropertyTest {
         return ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), zones.random(this))
     }
 
+    private fun Random.rounding() = time() to listOf(1, 2, 5, 10, 15, 30).random(this)
+
+    private fun Random.readings() =
+        Readings(time(), Duration.ofMinutes(edgeLong(0L..3000)), Duration.ofMinutes(edgeLong(1L..200)))
+
+    private fun isWithinHalf(a: Temporal, b: Temporal, minutes: Int): Boolean {
+        return Duration.between(a, b).abs() <= Duration.ofSeconds(minutes * 30L)
+    }
+
     @Test
-    fun roundsToTheNearestMultipleOfMinutes() {
-        checkProperty(300, seed = 1, generate = { time() to listOf(1, 2, 5, 10, 15, 30).random(this) }) {
-                (time, minutes) ->
+    fun `a zoned time rounds to the nearest multiple of minutes`() {
+        checkProperty(300, generate = { rounding() }) { (time, minutes) ->
             val rounded = time.roundNearestMinute(minutes)
-            val local = time.toLocalDateTime().roundNearestMinute(minutes)
-            rounded.minute % minutes == 0 && rounded.second == 0 &&
-                Duration.between(time, rounded).abs() <= Duration.ofSeconds(minutes * 30L) &&
-                local.minute % minutes == 0 &&
-                Duration.between(time.toLocalDateTime(), local).abs() <= Duration.ofSeconds(minutes * 30L)
+            rounded.minute % minutes == 0 && rounded.second == 0 && isWithinHalf(time, rounded, minutes)
         }
     }
 
     @Test
-    fun readingsCoverTheRange() {
-        checkProperty(100, seed = 1, generate = {
-            Triple(time(), Duration.ofMinutes(edgeLong(0L..3000)), Duration.ofMinutes(edgeLong(1L..200)))
-        }) { (start, length, step) ->
-            val end = start.plus(length)
-            val times = Time.getReadings(start, end, step) { it }.map { it.time }
-            times.first() == start.toInstant() && times.last() == end.toInstant() &&
-                times.zipWithNext().all { (a, b) -> a < b && Duration.between(a, b) <= step }
+    fun `a local time rounds to the nearest multiple of minutes`() {
+        checkProperty(300, generate = { rounding() }) { (time, minutes) ->
+            val rounded = time.toLocalDateTime().roundNearestMinute(minutes)
+            rounded.minute % minutes == 0 && isWithinHalf(time.toLocalDateTime(), rounded, minutes)
         }
     }
 
     @Test
-    fun daylightSavingsTransitionsMatchTheZoneRules() {
+    fun `readings start and end on the ends of the range`() {
+        checkProperty(100, generate = { readings() }) { readings ->
+            val times = readings.times
+            times.first() == readings.start.toInstant() && times.last() == readings.end.toInstant()
+        }
+    }
+
+    @Test
+    fun `readings are in order and no more than a step apart`() {
+        checkProperty(100, generate = { readings() }) { readings ->
+            readings.times.zipWithNext().all { (a, b) -> a < b && Duration.between(a, b) <= readings.step }
+        }
+    }
+
+    // Transitions which do not change the daylight savings are not reported
+    @Test
+    fun `daylight savings transitions match the zone rules`() {
         verifyForAll(zones, 1970..2040) { zone, year ->
             val start = ZonedDateTime.of(year, 1, 1, 0, 0, 0, 0, zone).toInstant()
             val expected = generateSequence(zone.rules.nextTransition(start)) { zone.rules.nextTransition(it.instant) }

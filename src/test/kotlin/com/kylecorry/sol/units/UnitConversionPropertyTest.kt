@@ -6,11 +6,16 @@ import com.kylecorry.lynx.verifyForAll
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
+/**
+ * Converting measurements between units.
+ * Generated: every pair of units of every kind of measurement, each with values from -1000 to 1000.
+ */
 class UnitConversionPropertyTest {
 
+    // Checks every pair of units. The tolerance grows with the value to allow for float rounding.
     private fun <U> roundTrips(units: List<U>, roundTrip: (value: Float, from: U, to: U) -> Float) {
         verifyForAll(units, units) { from, to ->
-            checkProperty(20, seed = 1, generate = { edgeFloat(-1000f, 1000f) }) { value ->
+            checkProperty(20, generate = { edgeFloat(-1000f, 1000f) }) { value ->
                 abs(roundTrip(value, from, to) - value) <= 1e-3f + abs(value) * 1e-5f
             }
             true
@@ -18,7 +23,7 @@ class UnitConversionPropertyTest {
     }
 
     @Test
-    fun conversionsCanBeInverted() {
+    fun `converting to another unit and back gives the same value`() {
         roundTrips(DistanceUnits.entries) { v, a, b -> Distance.from(v, a).convertTo(b).convertTo(a).value }
         roundTrips(TemperatureUnits.entries) { v, a, b -> Temperature.from(v, a).convertTo(b).convertTo(a).value }
         roundTrips(PressureUnits.entries) { v, a, b -> Pressure.from(v, a).convertTo(b).convertTo(a).value }

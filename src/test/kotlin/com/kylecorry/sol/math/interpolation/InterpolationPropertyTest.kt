@@ -8,6 +8,10 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.random.Random
 
+/**
+ * Interpolating between points, and finding multiples within a range.
+ * Generated: up to 6 points with distinct whole x values, and ranges in hundredths and whole numbers.
+ */
 class InterpolationPropertyTest {
 
     // Distinct x values, in any order
@@ -16,9 +20,10 @@ class InterpolationPropertyTest {
         return xs.map { Vector2(it.toFloat(), edgeFloat(-10f, 10f)) }
     }
 
+    // Newton interpolation is unstable with many points, so it is only checked with up to 4
     @Test
-    fun interpolatorsPassThroughTheirPoints() {
-        checkProperty(300, seed = 1, generate = { points(2) to nextInt(1, 4) }) { (points, order) ->
+    fun `interpolators pass through their points`() {
+        checkProperty(300, generate = { points(2) to nextInt(1, 4) }) { (points, order) ->
             val interpolators = listOfNotNull(
                 LinearInterpolator(points),
                 LocalNewtonInterpolator(points, order.coerceAtMost(points.size - 1)),
@@ -31,8 +36,8 @@ class InterpolationPropertyTest {
     }
 
     @Test
-    fun interpolatorsReproduceALine() {
-        checkProperty(300, seed = 1, generate = {
+    fun `interpolators reproduce a line`() {
+        checkProperty(300, generate = {
             Triple(points(3), nextInt(-3, 4) to nextInt(-3, 4), edgeFloat(-15f, 15f))
         }) { (points, line, x) ->
             val onLine = points.map { Vector2(it.x, line.first * it.x + line.second) }.sortedBy { it.x }
@@ -42,14 +47,14 @@ class InterpolationPropertyTest {
         }
     }
 
+    // The same range is checked as whole numbers, and as hundredths, which aren't exact in binary
     @Test
-    fun multiplesAreEveryMultipleInTheRange() {
-        checkProperty(300, seed = 1, generate = {
+    fun `every multiple in the range is returned`() {
+        checkProperty(300, generate = {
             val multiple = listOf(1, 2, 5, 25).random(this)
             Triple(edgeInt(-200..200), edgeInt(-200..200), multiple)
         }) { (start, end, multiple) ->
             val expected = (start..end).filter { it % multiple == 0 }
-            // Hundredths aren't exact in binary
             val doubles = Interpolation.getMultiplesBetween(start / 100.0, end / 100.0, multiple / 100.0)
             val floats = Interpolation.getMultiplesBetween(start / 100f, end / 100f, multiple / 100f)
             val integers = Interpolation.getMultiplesBetween(start.toFloat(), end.toFloat(), multiple.toFloat())

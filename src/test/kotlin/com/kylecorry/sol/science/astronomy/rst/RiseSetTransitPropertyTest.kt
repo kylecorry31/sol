@@ -21,6 +21,10 @@ import java.time.ZonedDateTime
 import kotlin.math.abs
 import kotlin.random.Random
 
+/**
+ * When the sun, moon, and stars rise, transit, and set.
+ * Generated: a body, a date from 1990 to 2050, and a location within 55 degrees of the equator.
+ */
 class RiseSetTransitPropertyTest {
 
     private class Case(
@@ -41,7 +45,7 @@ class RiseSetTransitPropertyTest {
         }
     }
 
-    // Away from the polar circles
+    // Locations are away from the polar circles
     private fun Random.case(): Case {
         val location = Coordinate(edgeDouble(-55.0, 55.0), edgeDouble(-180.0, 180.0))
         val date = LocalDate.of(1990, 1, 1).plusDays(edgeLong(0L..365L * 60))
@@ -74,40 +78,68 @@ class RiseSetTransitPropertyTest {
     // Uses the search when Newton's method finds nothing
     private fun robustPrecision(case: Case) = Precision(searchPrecision.horizon, newtonsPrecision(case).peakMinutes)
 
+    // Checks every event which was found, so it passes when there are none
     private fun eventsMatchTheAltitude(case: Case, times: RiseSetTransitTimes, precision: Precision): Boolean {
-        val margin = Duration.ofMinutes(10)
-        val isAtHorizon = { time: ZonedDateTime ->
-            abs(case.altitude(time) - case.standardAltitude) < precision.horizon
-        }
-        // The search is precise to a minute, so an event near midnight may land just outside the day
-        val isOnDate = listOfNotNull(times.rise, times.transit, times.set).all {
+        return isOnDate(case, times) && isRising(case, times.rise, precision) &&
+            isSetting(case, times.set, precision) && isHighest(case, times.transit, precision)
+    }
+
+    // The search is precise to a minute, so an event near midnight may land just outside the day
+    private fun isOnDate(case: Case, times: RiseSetTransitTimes): Boolean {
+        return listOfNotNull(times.rise, times.transit, times.set).all {
             it >= case.date.minusMinutes(1) && it <= case.date.plusDays(1).plusMinutes(1)
         }
-        val rises = times.rise?.let {
-            isAtHorizon(it) && case.altitude(it.minus(margin)) < case.altitude(it.plus(margin))
-        } ?: true
-        val sets = times.set?.let {
-            isAtHorizon(it) && case.altitude(it.minus(margin)) > case.altitude(it.plus(margin))
-        } ?: true
-        val peaks = times.transit?.let { transit ->
-            val nearby = (-30L..30).map { it to case.altitude(transit.plusMinutes(it)) }
-            val (minutes, highest) = nearby.maxBy { it.second }
-            // Near the poles the altitude barely changes, so many times are as good as the highest
-            abs(minutes) <= precision.peakMinutes || highest - case.altitude(transit) < 0.001
-        } ?: true
-        return isOnDate && rises && sets && peaks
+    }
+
+    private fun isAtHorizon(case: Case, time: ZonedDateTime, precision: Precision): Boolean {
+        return abs(case.altitude(time) - case.standardAltitude) < precision.horizon
+    }
+
+    private fun altitudeChange(case: Case, time: ZonedDateTime): Float {
+        val margin = Duration.ofMinutes(10)
+        return case.altitude(time.plus(margin)) - case.altitude(time.minus(margin))
+    }
+
+    private fun isRising(case: Case, rise: ZonedDateTime?, precision: Precision): Boolean {
+        return rise == null || isAtHorizon(case, rise, precision) && altitudeChange(case, rise) > 0
+    }
+
+    private fun isSetting(case: Case, set: ZonedDateTime?, precision: Precision): Boolean {
+        return set == null || isAtHorizon(case, set, precision) && altitudeChange(case, set) < 0
+    }
+
+    // Near the poles the altitude barely changes, so many times are as good as the highest
+    private fun isHighest(case: Case, transit: ZonedDateTime?, precision: Precision): Boolean {
+        if (transit == null) return true
+        val nearby = (-30L..30).map { it to case.altitude(transit.plusMinutes(it)) }
+        val (minutes, highest) = nearby.maxBy { it.second }
+        return abs(minutes) <= precision.peakMinutes || highest - case.altitude(transit) < 0.001
+    }
+
+    // There can be two of an event in a day, just after it starts and just before it ends, and each calculator may
+    // pick either. Events which only one calculator found are not checked.
+    private fun isClose(a: ZonedDateTime?, b: ZonedDateTime?, minutes: Long): Boolean {
+        return a == null || b == null || Duration.between(a, b).abs().let {
+            it <= Duration.ofMinutes(minutes) || it >= Duration.ofHours(23)
+        }
+    }
+
+    // Altitude above the standard altitude every 10 minutes, keeping away from midnight, where an event could
+    // belong to either day
+    private fun altitudes(case: Case): List<Double> {
+        return (3..141).map { case.altitude(case.date.plusMinutes(it * 10L)) - case.standardAltitude }
     }
 
     @Test
-    fun newtonsEventsMatchTheAltitude() {
-        checkProperty(1000, seed = 1, generate = { case() }) {
+    fun `Newton's events match the altitude`() {
+        checkProperty(1000, generate = { case() }) {
             eventsMatchTheAltitude(it, it.calculate(NewtonsRiseSetTransitTimeCalculator()), newtonsPrecision(it))
         }
     }
 
+    // A past bug: the sun is below -12 degrees for half an hour just after midnight
     @Test
-    fun newtonsRiseIsNotTheSetWhenTheSunBarelyDipsBelow() {
-        // The sun is below -12 degrees for half an hour just after midnight
+    fun `Newton's rise is not the set when the sun barely dips below`() {
         val location = Coordinate(-55.0, -155.8099822)
         val date = LocalDate.of(2013, 12, 10).atStartOfDay(Time.getApproximateTimeZone(location))
         val case = Case("Sun", Sun(), -12.0, date, location)
@@ -116,49 +148,56 @@ class RiseSetTransitPropertyTest {
     }
 
     @Test
-    fun searchEventsMatchTheAltitude() {
-        checkProperty(300, seed = 1, generate = { case() }) {
+    fun `search events match the altitude`() {
+        checkProperty(300, generate = { case() }) {
             eventsMatchTheAltitude(it, it.calculate(SearchRiseSetTransitTimeCalculator()), searchPrecision)
         }
     }
 
     @Test
-    fun robustEventsMatchTheAltitude() {
-        checkProperty(300, seed = 1, generate = { case() }) {
+    fun `robust events match the altitude`() {
+        checkProperty(300, generate = { case() }) {
             eventsMatchTheAltitude(it, it.calculate(RobustRiseSetTransitTimeCalculator()), robustPrecision(it))
         }
     }
 
+    // Newton's transit is when the body crosses the meridian, while the search finds the highest altitude, which
+    // differs by a few minutes for the moon
     @Test
-    fun calculatorsAgree() {
-        val isClose = { a: ZonedDateTime?, b: ZonedDateTime?, minutes: Long ->
-            // There can be two of an event in a day, just after it starts and just before it ends, and each
-            // calculator may pick either
-            a == null || b == null || Duration.between(a, b).abs().let {
-                it <= Duration.ofMinutes(minutes) || it >= Duration.ofHours(23)
-            }
-        }
-        checkProperty(300, seed = 1, generate = { case() }) {
+    fun `calculators agree on the event times`() {
+        checkProperty(300, generate = { case() }) {
             val newtons = it.calculate(NewtonsRiseSetTransitTimeCalculator())
             val search = it.calculate(SearchRiseSetTransitTimeCalculator())
-            // Newton's transit is when the body crosses the meridian, while the search finds the highest altitude,
-            // which differs by a few minutes for the moon
             isClose(newtons.rise, search.rise, 5) && isClose(newtons.transit, search.transit, 15) &&
                 isClose(newtons.set, search.set, 5)
         }
     }
 
     @Test
-    fun everyHorizonCrossingAndPeakIsReported() {
-        checkProperty(300, seed = 1, generate = { case() }) { case ->
+    fun `a rise is reported when it crosses above the horizon`() {
+        checkProperty(300, generate = { case() }) { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
-            // Keep away from midnight, where an event could belong to either day
-            val altitudes = (3..141).map { case.altitude(case.date.plusMinutes(it * 10L)) - case.standardAltitude }
-            val crossings = altitudes.zipWithNext()
-            val rises = crossings.any { (a, b) -> a < -0.5 && b > 0.5 || a < 0 && b >= 0 }
-            val sets = crossings.any { (a, b) -> a >= 0 && b < 0 }
-            val peaks = altitudes.windowed(3).any { (a, b, c) -> b > 0.5 && b > a && b > c }
-            (!rises || times.rise != null) && (!sets || times.set != null) && (!peaks || times.transit != null)
+            val rises = altitudes(case).zipWithNext().any { (a, b) -> a < -0.5 && b > 0.5 || a < 0 && b >= 0 }
+            !rises || times.rise != null
+        }
+    }
+
+    @Test
+    fun `a set is reported when it crosses below the horizon`() {
+        checkProperty(300, generate = { case() }) { case ->
+            val times = case.calculate(RobustRiseSetTransitTimeCalculator())
+            val sets = altitudes(case).zipWithNext().any { (a, b) -> a >= 0 && b < 0 }
+            !sets || times.set != null
+        }
+    }
+
+    // Only peaks clearly above the horizon are checked
+    @Test
+    fun `a transit is reported when it peaks above the horizon`() {
+        checkProperty(300, generate = { case() }) { case ->
+            val times = case.calculate(RobustRiseSetTransitTimeCalculator())
+            val peaks = altitudes(case).windowed(3).any { (a, b, c) -> b > 0.5 && b > a && b > c }
+            !peaks || times.transit != null
         }
     }
 }

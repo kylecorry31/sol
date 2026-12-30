@@ -7,6 +7,10 @@ import kotlin.math.abs
 import kotlin.math.sign
 import kotlin.random.Random
 
+/**
+ * Where line segments cross each other, circles, and rectangles.
+ * Generated: shapes with small whole number coordinates.
+ */
 class IntersectionPropertyTest {
 
     // Small integers produce shared endpoints, parallel, vertical, horizontal and zero length lines
@@ -25,42 +29,69 @@ class IntersectionPropertyTest {
         return point.distanceTo(Vector2(line.start.x + t * direction.x, line.start.y + t * direction.y))
     }
 
+    // The segments cross when the ends of each are on opposite sides of the other. Parallel lines never cross.
+    private fun crosses(a: Line, b: Line): Boolean {
+        val d = a.end - a.start
+        val e = b.end - b.start
+        val isParallel = d.x * e.y - d.y * e.x == 0f
+        return !isParallel &&
+            side(a.start, a.end, b.start) * side(a.start, a.end, b.end) <= 0 &&
+            side(b.start, b.end, a.start) * side(b.start, b.end, a.end) <= 0
+    }
+
+    private fun Random.lineAndCircle() = line() to Circle(point(), nextInt(0, 6).toFloat())
+
     @Test
-    fun segmentIntersectionsMatchTheOrientationTest() {
-        checkProperty(2000, seed = 1, generate = { line() to line() }) { (a, b) ->
-            val result = IntersectionMath.getIntersection(a, b)
-            val swapped = IntersectionMath.getIntersection(b, a)
-            val d = a.end - a.start
-            val e = b.end - b.start
-            val isParallel = d.x * e.y - d.y * e.x == 0f
-            val crosses = !isParallel &&
-                side(a.start, a.end, b.start) * side(a.start, a.end, b.end) <= 0 &&
-                side(b.start, b.end, a.start) * side(b.start, b.end, a.end) <= 0
-            (result != null) == crosses && (swapped != null) == crosses && (result == null || (
-                distanceToSegment(result, a) < 1e-3f && distanceToSegment(result, b) < 1e-3f &&
-                    result.distanceTo(checkNotNull(swapped)) < 1e-3f
-                ))
+    fun `segments intersect exactly when they cross`() {
+        checkProperty(2000, generate = { line() to line() }) { (a, b) ->
+            (IntersectionMath.getIntersection(a, b) != null) == crosses(a, b)
         }
     }
 
     @Test
-    fun circleIntersectionsAreOnTheCircle() {
-        checkProperty(1000, seed = 1, generate = { line() to Circle(point(), nextInt(0, 6).toFloat()) }) { (line, circle) ->
+    fun `a segment intersection is on both segments`() {
+        checkProperty(2000, generate = { line() to line() }) { (a, b) ->
+            val result = IntersectionMath.getIntersection(a, b)
+            result == null || (distanceToSegment(result, a) < 1e-3f && distanceToSegment(result, b) < 1e-3f)
+        }
+    }
+
+    @Test
+    fun `segment intersection does not depend on the order of the segments`() {
+        checkProperty(2000, generate = { line() to line() }) { (a, b) ->
+            val result = IntersectionMath.getIntersection(a, b)
+            val swapped = IntersectionMath.getIntersection(b, a)
+            if (result == null || swapped == null) result == swapped else result.distanceTo(swapped) < 1e-3f
+        }
+    }
+
+    @Test
+    fun `a line with no length does not intersect a circle`() {
+        checkProperty(1000, generate = { point() to Circle(point(), nextInt(0, 6).toFloat()) }) { (point, circle) ->
+            IntersectionMath.getIntersection(Line(point, point), circle) == null
+        }
+    }
+
+    @Test
+    fun `circle intersections are on the circle`() {
+        checkProperty(1000, generate = { lineAndCircle() }) { (line, circle) ->
             val result = IntersectionMath.getIntersection(line, circle)
             val direction = (line.end - line.start).normalize()
-            if (line.start == line.end) {
-                // There is no line through a single point
-                result == null
-            } else if (result == null) {
-                val d = line.end - line.start
-                val offset = circle.center - line.start
-                abs(d.x * offset.y - d.y * offset.x) / d.magnitude() > circle.radius - 1e-3f
-            } else {
-                listOf(result.start, result.end).all {
-                    val point = Vector2(line.start.x + direction.x * it, line.start.y + direction.y * it)
-                    abs(point.distanceTo(circle.center) - circle.radius) < 1e-2f
-                }
+            result == null || listOf(result.start, result.end).all {
+                val point = Vector2(line.start.x + direction.x * it, line.start.y + direction.y * it)
+                abs(point.distanceTo(circle.center) - circle.radius) < 1e-2f
             }
+        }
+    }
+
+    // A line whose ends are the same point is not checked
+    @Test
+    fun `a line which misses a circle stays outside of it`() {
+        checkProperty(1000, generate = { lineAndCircle() }) { (line, circle) ->
+            val d = line.end - line.start
+            val offset = circle.center - line.start
+            line.start == line.end || IntersectionMath.getIntersection(line, circle) != null ||
+                abs(d.x * offset.y - d.y * offset.x) / d.magnitude() > circle.radius - 1e-3f
         }
     }
 
@@ -78,13 +109,20 @@ class IntersectionPropertyTest {
     )
 
     @Test
-    fun segmentRectangleIntersectionsAreWhereTheSidesAreCrossed() {
-        checkProperty(2000, seed = 1, generate = { line() to rectangle() }) { (line, rectangle) ->
-            val result = IntersectionMath.getIntersection(line.start, line.end, rectangle)
-            val crossings = sides(rectangle).mapNotNull { IntersectionMath.getIntersection(line, it) }
-            result.all { point ->
+    fun `rectangle intersections are on the segment and a side`() {
+        checkProperty(2000, generate = { line() to rectangle() }) { (line, rectangle) ->
+            IntersectionMath.getIntersection(line.start, line.end, rectangle).all { point ->
                 distanceToSegment(point, line) < 1e-3f && sides(rectangle).any { distanceToSegment(point, it) < 1e-3f }
-            } && crossings.all { crossing -> result.any { it.distanceTo(crossing) < 1e-3f } }
+            }
+        }
+    }
+
+    @Test
+    fun `every side a segment crosses has a rectangle intersection`() {
+        checkProperty(2000, generate = { line() to rectangle() }) { (line, rectangle) ->
+            val result = IntersectionMath.getIntersection(line.start, line.end, rectangle)
+            sides(rectangle).mapNotNull { IntersectionMath.getIntersection(line, it) }
+                .all { crossing -> result.any { it.distanceTo(crossing) < 1e-3f } }
         }
     }
 }

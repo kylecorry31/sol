@@ -6,13 +6,16 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.random.Random
 
+/**
+ * Rotating vectors with quaternions.
+ * Generated: rotations from Euler angles, often in steps of 45 degrees, and vectors up to 10 long on each axis.
+ */
 class QuaternionPropertyTest {
 
+    // A fifth of the rotations point straight up or down, where Euler angles are degenerate
     private fun Random.quaternion(): Quaternion {
-        // Includes straight up and down, where Euler angles are degenerate
-        return Quaternion.from(
-            Euler(angle(180), if (nextInt(5) == 0) listOf(-90f, 90f).random(this) else angle(90), angle(180))
-        )
+        val pitch = if (nextInt(5) == 0) listOf(-90f, 90f).random(this) else angle(90)
+        return Quaternion.from(Euler(angle(180), pitch, angle(180)))
     }
 
     private fun Random.angle(limit: Int): Float {
@@ -20,46 +23,65 @@ class QuaternionPropertyTest {
         else edgeFloat(-limit.toFloat(), limit.toFloat())
     }
 
-    private fun Random.vector() = Vector3(
-        edgeFloat(-10f, 10f),
-        edgeFloat(-10f, 10f),
-        edgeFloat(-10f, 10f)
-    )
+    private fun Random.vector() = Vector3(edgeFloat(-10f, 10f), edgeFloat(-10f, 10f), edgeFloat(-10f, 10f))
 
     private fun isNear(a: Vector3, b: Vector3, tolerance: Float = 1e-2f) = (a - b).magnitude() < tolerance
 
+    private val interpolators = listOf<(Quaternion, Quaternion, Float) -> Quaternion>(
+        { a, b, t -> a.slerp(b, t) },
+        { a, b, t -> a.lerp(b, t) }
+    )
+
     @Test
-    fun rotationPreservesLengthAndCanBeInverted() {
-        checkProperty(500, seed = 1, generate = { quaternion() to vector() }) { (q, v) ->
-            val rotated = q.rotate(v)
-            abs(rotated.magnitude() - v.magnitude()) < 1e-3f && isNear(q.inverse().rotate(rotated), v)
+    fun `rotation does not change the length of a vector`() {
+        checkProperty(500, generate = { quaternion() to vector() }) { (q, v) ->
+            abs(q.rotate(v).magnitude() - v.magnitude()) < 1e-3f
         }
     }
 
     @Test
-    fun multiplicationComposesRotations() {
-        checkProperty(500, seed = 1, generate = { Triple(quaternion(), quaternion(), vector()) }) { (a, b, v) ->
-            isNear((a * b).rotate(v), a.rotate(b.rotate(v))) && isNear(b.rotate(v), b.subtractRotation(Quaternion.zero).rotate(v))
+    fun `the inverse undoes a rotation`() {
+        checkProperty(500, generate = { quaternion() to vector() }) { (q, v) ->
+            isNear(q.inverse().rotate(q.rotate(v)), v)
         }
     }
 
     @Test
-    fun eulerAnglesRoundTrip() {
-        checkProperty(500, seed = 1, generate = { quaternion() to vector() }) { (q, v) ->
+    fun `multiplying quaternions composes their rotations`() {
+        checkProperty(500, generate = { Triple(quaternion(), quaternion(), vector()) }) { (a, b, v) ->
+            isNear((a * b).rotate(v), a.rotate(b.rotate(v)))
+        }
+    }
+
+    @Test
+    fun `subtracting no rotation changes nothing`() {
+        checkProperty(500, generate = { quaternion() to vector() }) { (q, v) ->
+            isNear(q.rotate(v), q.subtractRotation(Quaternion.zero).rotate(v))
+        }
+    }
+
+    // Euler angles lose precision near straight up and down
+    @Test
+    fun `Euler angles describe the same rotation`() {
+        checkProperty(500, generate = { quaternion() to vector() }) { (q, v) ->
             isNear(Quaternion.from(q.toEuler()).rotate(v), q.rotate(v), 5e-2f)
         }
     }
 
     @Test
-    fun interpolationStartsAndEndsOnTheInputs() {
-        checkProperty(500, seed = 1, generate = { Triple(quaternion(), quaternion(), vector()) }) { (a, b, v) ->
-            listOf(
-                { t: Float -> a.slerp(b, t) },
-                { t: Float -> a.lerp(b, t) }
-            ).all { interpolate ->
-                isNear(interpolate(0f).rotate(v), a.rotate(v)) && isNear(interpolate(1f).rotate(v), b.rotate(v)) &&
-                    abs(interpolate(0.5f).magnitude() - 1) < 1e-3f
+    fun `interpolation starts and ends on the inputs`() {
+        checkProperty(500, generate = { Triple(quaternion(), quaternion(), vector()) }) { (a, b, v) ->
+            interpolators.all { interpolate ->
+                isNear(interpolate(a, b, 0f).rotate(v), a.rotate(v)) &&
+                    isNear(interpolate(a, b, 1f).rotate(v), b.rotate(v))
             }
+        }
+    }
+
+    @Test
+    fun `halfway between two rotations is a rotation`() {
+        checkProperty(500, generate = { quaternion() to quaternion() }) { (a, b) ->
+            interpolators.all { abs(it(a, b, 0.5f).magnitude() - 1) < 1e-3f }
         }
     }
 }

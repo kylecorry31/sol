@@ -2,7 +2,7 @@ package com.kylecorry.sol.math.analysis
 
 import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeFloat
-import com.kylecorry.lynx.verifyForAll
+import com.kylecorry.sol.math.ComplexNumber
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 import kotlin.math.abs
@@ -10,42 +10,55 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
+/**
+ * The fast Fourier transform and its inverses.
+ * Generated: signals with values from -10 to 10, in every power of two length up to 512.
+ */
 class FourierTransformPropertyTest {
 
-    private fun Random.signal(size: Int) = List(size) { edgeFloat(-10f, 10f) }
+    private fun Random.signal(sizes: IntRange): List<Float> {
+        return List(1 shl nextInt(sizes.first, sizes.last + 1)) { edgeFloat(-10f, 10f) }
+    }
+
+    // One term of the discrete Fourier transform, calculated from its definition
+    private fun isTerm(signal: List<Float>, k: Int, actual: ComplexNumber): Boolean {
+        val angle = { n: Int -> -2 * PI * k * n / signal.size }
+        return abs(actual.real - signal.indices.sumOf { signal[it] * cos(angle(it)) }) < 1e-2 &&
+            abs(actual.imaginary - signal.indices.sumOf { signal[it] * sin(angle(it)) }) < 1e-2
+    }
 
     @Test
-    fun matchesTheDefinitionAndCanBeInverted() {
-        verifyForAll((0..8).map { 1 shl it }) { size ->
-            checkProperty(20, seed = 1, generate = { signal(size) }) { data ->
-                val spectrum = FastFourierTransform.fft(data)
-                val matches = data.indices.all { k ->
-                    val angle = { n: Int -> -2 * PI * k * n / size }
-                    abs(spectrum[k].real - data.indices.sumOf { data[it] * cos(angle(it)) }) < 1e-2 &&
-                        abs(spectrum[k].imaginary - data.indices.sumOf { data[it] * sin(angle(it)) }) < 1e-2
-                }
-                matches && FastFourierTransform.ifft(spectrum).zip(data).all { (a, b) -> abs(a - b) < 1e-3f }
-            }
-            true
+    fun `the transform matches the definition`() {
+        checkProperty(200, generate = { signal(0..8) }) { signal ->
+            val spectrum = FastFourierTransform.fft(signal)
+            signal.indices.all { isTerm(signal, it, spectrum[it]) }
         }
     }
 
     @Test
-    fun inPlaceInverseMatchesTheAllocatingInverse() {
-        verifyForAll((2..9).map { 1 shl it }) { size ->
-            checkProperty(20, seed = 1, generate = { signal(size) }) { data ->
-                val spectrum = FastFourierTransform.fft(data)
-                val transform = InPlaceFourierTransform.of(size)
-                val real = FloatArray(size)
-                val imaginary = FloatArray(size)
-                for (i in 0..<size) {
-                    real[transform.bitReversedIndex(i)] = spectrum[i].real
-                    imaginary[transform.bitReversedIndex(i)] = spectrum[i].imaginary
-                }
-                transform.inverse(real, imaginary)
-                data.indices.all { abs(real[it] / size - data[it]) < 1e-2f && abs(imaginary[it] / size) < 1e-2f }
+    fun `the inverse transform returns the signal`() {
+        checkProperty(200, generate = { signal(0..8) }) { signal ->
+            val inverted = FastFourierTransform.ifft(FastFourierTransform.fft(signal))
+            inverted.zip(signal).all { (a, b) -> abs(a - b) < 1e-3f }
+        }
+    }
+
+    // The in place transform starts at 4 values, and leaves its output scaled by the size
+    @Test
+    fun `the in place inverse transform returns the signal`() {
+        checkProperty(200, generate = { signal(2..9) }) { signal ->
+            val spectrum = FastFourierTransform.fft(signal)
+            val transform = InPlaceFourierTransform.of(signal.size)
+            val real = FloatArray(signal.size)
+            val imaginary = FloatArray(signal.size)
+            for (i in signal.indices) {
+                real[transform.bitReversedIndex(i)] = spectrum[i].real
+                imaginary[transform.bitReversedIndex(i)] = spectrum[i].imaginary
             }
-            true
+            transform.inverse(real, imaginary)
+            signal.indices.all {
+                abs(real[it] / signal.size - signal[it]) < 1e-2f && abs(imaginary[it] / signal.size) < 1e-2f
+            }
         }
     }
 }
