@@ -3,6 +3,7 @@ package com.kylecorry.sol.math.algebra
 import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.math.arithmetic.Arithmetic
 import kotlin.math.sqrt
+import kotlin.math.withSign
 
 object Algebra {
     /**
@@ -33,14 +34,22 @@ object Algebra {
         }
         check(!Arithmetic.isZero(equation.a))
 
-        val discriminant = equation.b * equation.b - 4 * equation.a * equation.c
+        val a = equation.a.toDouble()
+        val b = equation.b.toDouble()
+        val c = equation.c.toDouble()
+        val discriminant = b * b - 4 * a * c
         check(discriminant.isFinite())
         if (discriminant < 0) {
             return null
         }
-        val sqrtDiscriminant = sqrt(discriminant)
-        val x1 = (-equation.b + sqrtDiscriminant) / (2 * equation.a)
-        val x2 = (-equation.b - sqrtDiscriminant) / (2 * equation.a)
+
+        // Subtracting the square root of the discriminant from a similar b loses precision, so the root where the
+        // two add is calculated first and the other is derived from it (the product of the roots is c / a)
+        val sum = -(b + sqrt(discriminant).withSign(b)) / 2
+        val larger = (sum / a).toFloat()
+        val smaller = if (sum == 0.0) larger else (c / sum).toFloat()
+        val x1 = if (b < 0) larger else smaller
+        val x2 = if (b < 0) smaller else larger
         check(x1.isFinite())
         check(x2.isFinite())
         return x1 to x2
