@@ -14,7 +14,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
-import java.net.http.HttpClient
 import java.time.*
 import java.util.stream.Stream
 
@@ -111,33 +110,7 @@ internal class OceanographyTest {
 
         val start = ZonedDateTime.of(2024, 7, 1, 0, 0, 0, 0, ZoneId.of("America/New_York"))
         val end = ZonedDateTime.of(2024, 7, 29, 0, 0, 0, 0, ZoneId.of("America/New_York"))
-        val station = "8452660"
-        val url =
-            "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=NOS.COOPS.TAC.WL&begin_date=20240701&end_date=20240730&datum=MLLW&station=$station&time_zone=lst_ldt&units=english&interval=hilo&format=csv"
-        File("temp").mkdirs()
-
-        val sourceString = if (File("temp/${station}.csv").exists()) {
-            File("temp/${station}.csv").readText()
-        } else {
-            // Download the file
-            val httpClient = HttpClient.newHttpClient()
-            val request = java.net.http.HttpRequest.newBuilder()
-                .uri(java.net.URI.create(url))
-                .build()
-            val response = httpClient.send(request, java.net.http.HttpResponse.BodyHandlers.ofString())
-            val body = response.body()
-            File("temp/${station}.csv").writeText(body)
-            body
-        }
-
-        val source = sourceString.trim().lines().drop(1).map {
-            val parts = it.split(",")
-            Tide(
-                LocalDateTime.parse(parts[0].replace(" ", "T")).atZone(ZoneId.of("America/New_York")),
-                parts[2] == "H",
-                parts[1].toFloat()
-            )
-        }
+        val source = getPortlandPredictions()
 
         testCalculator("Harmonic", HarmonicWaterLevelCalculator(constituents), start, end, source)
     }
@@ -147,33 +120,7 @@ internal class OceanographyTest {
         val location = Coordinate(42.8150, -70.8733)
         val start = ZonedDateTime.of(2024, 7, 1, 0, 0, 0, 0, ZoneId.of("America/New_York"))
         val end = ZonedDateTime.of(2024, 7, 29, 0, 0, 0, 0, ZoneId.of("America/New_York"))
-        val station = "8452660"
-        val url =
-            "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=NOS.COOPS.TAC.WL&begin_date=20240701&end_date=20240730&datum=MLLW&station=$station&time_zone=lst_ldt&units=english&interval=hilo&format=csv"
-        File("temp").mkdirs()
-
-        val sourceString = if (File("temp/${station}.csv").exists()) {
-            File("temp/${station}.csv").readText()
-        } else {
-            // Download the file
-            val httpClient = HttpClient.newHttpClient()
-            val request = java.net.http.HttpRequest.newBuilder()
-                .uri(java.net.URI.create(url))
-                .build()
-            val response = httpClient.send(request, java.net.http.HttpResponse.BodyHandlers.ofString())
-            val body = response.body()
-            File("temp/${station}.csv").writeText(body)
-            body
-        }
-
-        val source = sourceString.trim().lines().drop(1).map {
-            val parts = it.split(",")
-            Tide(
-                LocalDateTime.parse(parts[0].replace(" ", "T")).atZone(ZoneId.of("America/New_York")),
-                parts[2] == "H",
-                parts[1].toFloat()
-            )
-        }
+        val source = getPortlandPredictions()
 
         val highs = source.filter { it.isHigh }.map { it.time }
         val lows = source.filter { !it.isHigh }.map { it.time }
@@ -207,6 +154,19 @@ internal class OceanographyTest {
 
         calculators.forEach { (name, calculator) ->
             testCalculator(name, calculator, start, end, source)
+        }
+    }
+
+    // NOAA's high and low tide predictions for station 8452660 from 2024-07-01 to 2024-07-30, in feet above MLLW
+    private fun getPortlandPredictions(): List<Tide> {
+        val csv = checkNotNull(javaClass.getResource("/tides/8452660.csv")).readText()
+        return csv.trim().lines().drop(1).map {
+            val parts = it.split(",")
+            Tide(
+                LocalDateTime.parse(parts[0].replace(" ", "T")).atZone(ZoneId.of("America/New_York")),
+                parts[2] == "H",
+                parts[1].toFloat()
+            )
         }
     }
 
