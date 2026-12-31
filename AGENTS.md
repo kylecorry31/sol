@@ -1,3 +1,9 @@
+## Tests and lint
+
+- `./gradlew test`: run the unit and property tests. Use `--tests` to run some of them, such as `--tests '*PropertyTest'`
+- `./gradlew detekt`: run Detekt linting on `src/main/kotlin`. Its config and baseline are in `config/detekt`, and the Orion `NoRecursion` rule is on
+- `./gradlew build detekt`: what CI runs. Run it before finishing a change
+
 ## Property tests
 
 Property tests use lynx, live beside the unit tests in `src/test`, and are named `*PropertyTest`. Do not pass `seed`: `gradle.properties` sets it to 1 so that every run checks the same inputs. Each test uses a modest number of iterations so the unit suite stays fast. The nightly workflow runs them with a random seed and many more iterations.
