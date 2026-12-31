@@ -64,9 +64,9 @@ value class Coordinate internal constructor(val packed: Long) : ICoordinate {
 
     fun distanceTo(other: Coordinate, highAccuracy: Boolean = true): Float {
         return if (highAccuracy) {
-            Geography.vincenty(this, other)[0]
+            Geography.vincenty(this, other, bearingOnly = false)
         } else {
-            Geography.haversine(this, other, EARTH_AVERAGE_RADIUS)[0]
+            Geography.getGreatCircleDistance(this, other, EARTH_AVERAGE_RADIUS)
         }
     }
 
@@ -97,9 +97,9 @@ value class Coordinate internal constructor(val packed: Long) : ICoordinate {
      */
     fun bearingTo(other: Coordinate, highAccuracy: Boolean = true): Bearing {
         return if (highAccuracy) {
-            Bearing.from(Geography.vincenty(this, other)[1])
+            Bearing.from(Geography.vincenty(this, other, bearingOnly = true))
         } else {
-            Bearing.from(Geography.haversine(this, other, EARTH_AVERAGE_RADIUS)[1])
+            Bearing.from(Geography.getInitialGreatCircleBearing(this, other))
         }
     }
 

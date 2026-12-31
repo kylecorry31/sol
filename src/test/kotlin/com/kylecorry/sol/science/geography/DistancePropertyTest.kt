@@ -11,13 +11,92 @@ import com.kylecorry.sol.units.Coordinate
 import org.junit.jupiter.api.Test
 import kotlin.math.IEEErem
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.random.Random
 
 /**
  * Distances and bearings between coordinates.
- * Generated: coordinates anywhere on Earth, and journeys of 100 m to 1,000 km starting below 70 degrees latitude.
+ * Generated: equatorial arcs, exact and near antipodes, coordinates anywhere on Earth, and journeys of 100 m to 1,000 km starting below 70 degrees latitude.
  */
 class DistancePropertyTest {
+
+    // WGS84 pole-to-pole meridian distance in meters, rounded to the nearest millimeter.
+    private val halfMeridian = 20_003_931.459
+
+    /** Equatorial arcs up to 179° so the shortest route stays on the equator, including dateline crossings. */
+    private fun Random.equatorialArc(): Pair<Coordinate, Coordinate> {
+        val start = Coordinate(0.0, edgeCaseDouble(-180.0, 180.0))
+        return start to Coordinate(0.0, start.longitude + edgeCaseDouble(-179.0, 179.0))
+    }
+
+    /** Bias toward tiny offsets and the edges of the convergence region. Avoid poles and tied shortest paths. */
+    private fun Random.nearAntipodes(): Pair<Coordinate, Coordinate> {
+        val start = coordinate(89.0)
+        val latitudeOffset = edgeCaseDouble(0.000001, 0.6) * if (nextBoolean()) 1 else -1
+        val longitudeOffset = edgeCaseDouble(-0.6, 0.6)
+        return start to Coordinate(-start.latitude + latitudeOffset, start.longitude + 180 + longitudeOffset)
+    }
+
+    @Test
+    fun `spherical distance matches the full haversine result`() {
+        checkThat(everySample { coordinate() to coordinate() }).satisfies { (a, b) ->
+            a.distanceTo(b, false) == Geography.haversine(a, b)[0]
+        }
+    }
+
+    @Test
+    fun `spherical bearing matches the full haversine result`() {
+        checkThat(everySample { coordinate() to coordinate() }).satisfies { (a, b) ->
+            a.bearingTo(b, false) == Bearing.from(Geography.haversine(a, b)[1])
+        }
+    }
+
+    @Test
+    fun `spherical final bearing is the inverse of the return bearing`() {
+        checkThat(everySample { coordinate() to coordinate() }).satisfies { (a, b) ->
+            Geography.haversine(a, b)[2] == Bearing.getBearing(Geography.haversine(b, a)[1] + 180)
+        }
+    }
+
+    @Test
+    fun `equatorial distance equals the WGS84 equatorial arc length`() {
+        checkThat(everySample { equatorialArc() }).satisfies { (a, b) ->
+            val degrees = abs((b.longitude - a.longitude).IEEErem(360.0))
+            val expected = Math.toRadians(degrees) * 6_378_137.0
+            // Allow Float rounding and a millimeter for the iterative solution.
+            abs(a.distanceTo(b) - expected) <= Math.ulp(expected.toFloat()) / 2.0 + 0.001
+        }
+    }
+
+    @Test
+    fun `ellipsoidal antipodes are half a meridian apart`() {
+        checkThat(everySample { coordinate() }).satisfies { start ->
+            // Float spacing at 20,000 km is two meters.
+            abs(start.distanceTo(start.antipode) - halfMeridian) <= 1.0
+        }
+    }
+
+    @Test
+    fun `moving away from the antipode cannot shorten the route by more than the displacement`() {
+        checkThat(everySample { nearAntipodes() }).satisfies { (a, b) ->
+            val antipode = a.antipode
+            val latitude = b.latitude - antipode.latitude
+            val longitude = (b.longitude - antipode.longitude).IEEErem(360.0)
+            // Both WGS84 scale factors are below 112 km per degree. Allow one meter for Float rounding.
+            val maxDisplacement = 112_000 * hypot(latitude, longitude)
+            a.distanceTo(b).toDouble() in (halfMeridian - maxDisplacement - 1)..(halfMeridian + 1)
+        }
+    }
+
+    @Test
+    fun `reversing a near antipodal route turns its final bearing by 180 degrees`() {
+        checkThat(everySample { nearAntipodes() }).satisfies { (a, b) ->
+            val arrival = Geography.vincenty(a, b)[2]
+            val reverse = Geography.vincenty(b, a)[1]
+            // Allow for rounding when converting the Float bearings to degrees.
+            abs((arrival - reverse - 180f).IEEErem(360f)) < 0.0001f
+        }
+    }
 
     private data class Journey(val start: Coordinate, val distance: Double, val bearing: Float) {
         val end get() = start.plus(distance, Bearing.from(bearing))

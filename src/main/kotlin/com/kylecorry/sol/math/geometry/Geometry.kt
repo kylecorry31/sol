@@ -108,16 +108,18 @@ object Geometry {
     }
 
     fun pointLineDistance(point: Vector2, line: Line): Float {
-        if (line.start == line.end) {
-            return point.distanceTo(line.start)
-        }
+        return pointLineDistance(point, line.start, line.end)
+    }
 
-        val dx = line.end.x - line.start.x
-        val dy = line.end.y - line.start.y
-        val numerator = abs(dx * (line.start.y - point.y) - (line.start.x - point.x) * dy)
-        val denominator = line.length()
+    fun pointLineDistance(point: Vector2, start: Vector2, end: Vector2): Float {
+        if (start == end) return point.distanceTo(start)
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        return pointLineDistance(point, start, dx, dy, sqrt(dx * dx + dy * dy))
+    }
 
-        return numerator / denominator
+    internal fun pointLineDistance(point: Vector2, start: Vector2, dx: Float, dy: Float, length: Float): Float {
+        return abs(dx * (start.y - point.y) - (start.x - point.x) * dy) / length
     }
 
     fun manhattanDistance(p1: List<Float>, p2: List<Float>): Float {

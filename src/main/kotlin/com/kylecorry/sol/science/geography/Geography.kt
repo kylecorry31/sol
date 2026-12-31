@@ -7,7 +7,6 @@ import com.kylecorry.sol.math.Vector3
 import com.kylecorry.sol.math.Vector3Precise
 import com.kylecorry.sol.math.arithmetic.Arithmetic
 import com.kylecorry.sol.math.arithmetic.Arithmetic.clamp
-import com.kylecorry.sol.math.arithmetic.Arithmetic.power
 import com.kylecorry.sol.math.arithmetic.Arithmetic.square
 import com.kylecorry.sol.math.arithmetic.Arithmetic.wrap
 import com.kylecorry.sol.math.optimization.LeastSquaresOptimizer
@@ -25,11 +24,11 @@ import com.kylecorry.sol.units.Coordinate
 import com.kylecorry.sol.units.Distance
 import com.kylecorry.sol.units.DistanceUnits
 import com.kylecorry.sol.units.Location
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.acos
 import kotlin.math.asin
-import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -345,89 +344,97 @@ object Geography {
         location1: Coordinate,
         location2: Coordinate
     ): FloatArray {
-        val lat1 = location1.latitude.toRadians()
-        val lon1 = location1.longitude.toRadians()
-        val lat2 = location2.latitude.toRadians()
-        val lon2 = location2.longitude.toRadians()
-        val maxIterations = 20
-        val a = 6378137.0 // WGS84 major axis
-        val b = 6356752.3142 // WGS84 semi-major axis
-        val f = (a - b) / a
-        val aSqMinusBSqOverBSq = (a * a - b * b) / (b * b)
-        val L = lon2 - lon1
-        var A = 0.0
-        val U1 = atan((1.0 - f) * tan(lat1))
-        val U2 = atan((1.0 - f) * tan(lat2))
-        val cosU1 = cos(U1)
-        val cosU2 = cos(U2)
-        val sinU1 = sin(U1)
-        val sinU2 = sin(U2)
+        val results = FloatArray(3)
+        vincenty(location1, location2, bearingOnly = false, results)
+        return results
+    }
+
+    internal fun vincenty(
+        location1: Coordinate,
+        location2: Coordinate,
+        bearingOnly: Boolean,
+        results: FloatArray? = null
+    ): Float {
+        val lat1 = location1.latitude
+        val lat2 = location2.latitude
+        val L = longitudeDifference(location2.longitude - location1.longitude).toRadians()
+        if (abs(lat1) == abs(lat2)) {
+            symmetricVincentyRoute(lat1, lat2, L) { distance, initial, final ->
+                if (results != null) {
+                    results[0] = distance
+                    results[1] = initial
+                    results[2] = final
+                }
+                return if (bearingOnly) initial else distance
+            }
+        }
+        return solveVincenty(L, lat1, lat2, bearingOnly, results)
+    }
+
+    private fun solveVincenty(
+        longitude: Double, lat1: Double, lat2: Double, bearingOnly: Boolean, results: FloatArray?
+    ): Float {
+        val f = ReferenceEllipsoid.wgs84.flattening
+        val tanU1 = (1.0 - f) * tan(lat1.toRadians())
+        val tanU2 = (1.0 - f) * tan(lat2.toRadians())
+        val cosU1 = 1.0 / sqrt(1.0 + tanU1 * tanU1)
+        val cosU2 = 1.0 / sqrt(1.0 + tanU2 * tanU2)
+        val sinU1 = tanU1 * cosU1
+        val sinU2 = tanU2 * cosU2
         val cosU1cosU2 = cosU1 * cosU2
         val sinU1sinU2 = sinU1 * sinU2
-        var sigma = 0.0
-        var deltaSigma = 0.0
-        var cosSqAlpha: Double
-        var cos2SM: Double
-        var cosSigma: Double
-        var sinSigma: Double
-        var cosLambda = 0.0
-        var sinLambda = 0.0
-        var lambda = L // initial guess
-        for (ignored in 0..<maxIterations) {
+        // WHY: The local east-west scale gives a closer initial longitude on short routes.
+        var lambda = if (abs(longitude) < 0.01) longitude / sqrt(1 - f * (2 - f) * cosU1cosU2) else longitude
+        val direction = sign(longitude)
+        var lower = abs(longitude)
+        var upper = PI
+        var previousLambda = 0.0
+        var previousDelta = 0.0
+        val maxIterations = 20
+        val bisectionIterations = 50
+        var iteration = 0
+        while (true) {
+            iteration++
             val lambdaOrig = lambda
-            cosLambda = cos(lambda)
-            sinLambda = sin(lambda)
+            val cosLambda = cos(lambda)
+            val sinLambda = sin(lambda)
             val t1 = cosU2 * sinLambda
             val t2 = cosU1 * sinU2 - sinU1 * cosU2 * cosLambda
             val sinSqSigma = t1 * t1 + t2 * t2 // (14)
-            sinSigma = sqrt(sinSqSigma)
-            cosSigma = sinU1sinU2 + cosU1cosU2 * cosLambda // (15)
-            sigma = atan2(sinSigma, cosSigma) // (16)
+            val sinSigma = sqrt(sinSqSigma)
+            val cosSigma = sinU1sinU2 + cosU1cosU2 * cosLambda // (15)
+            val sigma = atan2(sinSigma, cosSigma) // (16)
             val sinAlpha = if (sinSigma == 0.0) 0.0 else cosU1cosU2 * sinLambda / sinSigma // (17)
-            cosSqAlpha = 1.0 - sinAlpha * sinAlpha
-            cos2SM =
+            val cosSqAlpha = 1.0 - sinAlpha * sinAlpha
+            val cos2SM =
                 if (cosSqAlpha == 0.0) 0.0 else cosSigma - 2.0 * sinU1sinU2 / cosSqAlpha // (18)
-            val uSquared = cosSqAlpha * aSqMinusBSqOverBSq // defn
-            A = 1 + uSquared / 16384.0 *  // (3)
-                    (4096.0 + uSquared *
-                            (-768 + uSquared * (320.0 - 175.0 * uSquared)))
-            val B = uSquared / 1024.0 *  // (4)
-                    (256.0 + uSquared *
-                            (-128.0 + uSquared * (74.0 - 47.0 * uSquared)))
-            val C = f / 16.0 *
-                    cosSqAlpha *
-                    (4.0 + f * (4.0 - 3.0 * cosSqAlpha)) // (10)
-            val cos2SMSq = cos2SM * cos2SM
-            deltaSigma = (B * sinSigma *  // (6)
-                    (cos2SM + B / 4.0 *
-                            (cosSigma * (-1.0 + 2.0 * cos2SMSq) -
-                                    B / 6.0 * cos2SM *
-                                    (-3.0 + 4.0 * sinSigma * sinSigma) *
-                                    (-3.0 + 4.0 * cos2SMSq))))
-            lambda = L +
-                    ((1.0 - C) * f * sinAlpha *
-                            (sigma + (C * sinSigma *
-                                    (cos2SM + (C * cosSigma *
-                                            (-1.0 + 2.0 * cos2SM * cos2SM)))))) // (11)
-            val delta = (lambda - lambdaOrig) / lambda
-            if (abs(delta) < 1.0e-12) {
-                break
+            lambda = longitude + longitudeCorrection(sinAlpha, sigma, sinSigma, cosSigma, cos2SM)
+            val delta = lambda - lambdaOrig
+            if (abs(delta) <= 1e-12 * abs(lambda) || iteration == maxIterations + bisectionIterations) {
+                if (bearingOnly) return atan2(t1, t2).toFloat().toDegrees()
+                val distance = vincentyDistance(cosSqAlpha, sigma, sinSigma, cosSigma, cos2SM)
+                if (results != null) {
+                    results[0] = distance
+                    results[1] = atan2(t1, t2).toFloat().toDegrees()
+                    results[2] = atan2(
+                        cosU1 * sinLambda,
+                        -sinU1 * cosU2 + cosU1 * sinU2 * cosLambda
+                    ).toFloat().toDegrees()
+                }
+                return distance
+            }
+
+            // WHY: The secant step accelerates convergence but can overshoot near antipodes.
+            if (iteration > 1) {
+                lambda = lambdaOrig - delta * (lambdaOrig - previousLambda) / (delta - previousDelta)
+            }
+            previousLambda = lambdaOrig
+            previousDelta = delta
+            if (delta * longitude > 0) lower = abs(lambdaOrig) else upper = abs(lambdaOrig)
+            if (iteration >= maxIterations || lambda * direction !in lower..upper) {
+                lambda = direction * (lower + upper) / 2
             }
         }
-        val results = floatArrayOf(0f, 0f, 0f)
-        val distance = (b * A * (sigma - deltaSigma)).toFloat()
-        results[0] = distance
-        val initialBearing = atan2(
-            cosU2 * sinLambda,
-            cosU1 * sinU2 - sinU1 * cosU2 * cosLambda
-        ).toFloat().toDegrees()
-        results[1] = initialBearing
-        val finalBearing = atan2(
-            cosU1 * sinLambda,
-            -sinU1 * cosU2 + cosU1 * sinU2 * cosLambda
-        ).toFloat().toDegrees()
-        results[2] = finalBearing
-        return results
     }
 
     /**
@@ -442,35 +449,34 @@ object Geography {
         location2: Coordinate,
         radius: Double = 6371.2e3
     ): FloatArray {
-        val distance = getGreatCircleDistance(location1, location2, radius)
-        val initial = getInitialGreatCircleBearing(location1, location2)
-        val final = Bearing.getBearing(getInitialGreatCircleBearing(location2, location1) + 180)
-        return floatArrayOf(distance, initial, final)
+        val cos1 = cosDegrees(location1.latitude)
+        val cos2 = cosDegrees(location2.latitude)
+        val x1 = cos1 * sinDegrees(location2.latitude)
+        val x2 = cos2 * sinDegrees(location1.latitude)
+        val deltaLongitude = (location2.longitude - location1.longitude).toRadians()
+        val sinDelta = sin(deltaLongitude)
+        val cosDelta = cos(deltaLongitude)
+
+        val distance = getGreatCircleDistance(location1, location2, radius, cos1, cos2)
+        val initial = greatCircleBearing(sinDelta * cos2, x1 - x2 * cosDelta)
+        val reverse = greatCircleBearing(-sinDelta * cos1, x2 - x1 * cosDelta)
+        return floatArrayOf(distance, initial, Bearing.getBearing(reverse + 180))
     }
 
-    private fun getInitialGreatCircleBearing(from: Coordinate, to: Coordinate): Float {
+    internal fun getInitialGreatCircleBearing(from: Coordinate, to: Coordinate): Float {
         val deltaLongitude = (to.longitude - from.longitude).toRadians()
-
-        val x =
-            cosDegrees(from.latitude) * sinDegrees(to.latitude) - sinDegrees(from.latitude) * cosDegrees(
-                to.latitude
-            ) * cos(deltaLongitude)
-        val y = sin(deltaLongitude) * cosDegrees(to.latitude)
-        val theta = atan2(y, x)
-        return Bearing.getBearing(theta.toDegrees().toFloat())
+        val cosTo = cosDegrees(to.latitude)
+        val x = cosDegrees(from.latitude) * sinDegrees(to.latitude) -
+            sinDegrees(from.latitude) * cosTo * cos(deltaLongitude)
+        return greatCircleBearing(sin(deltaLongitude) * cosTo, x)
     }
 
-    private fun getGreatCircleDistance(from: Coordinate, to: Coordinate, radius: Double): Float {
-        val deltaLatitude = to.latitude.toRadians() - from.latitude.toRadians()
-        val deltaLongitude = to.longitude.toRadians() - from.longitude.toRadians()
+    private fun greatCircleBearing(y: Double, x: Double): Float {
+        return Bearing.getBearing(atan2(y, x).toDegrees().toFloat())
+    }
 
-        val a = power(
-            sin(deltaLatitude / 2),
-            2
-        ) + cosDegrees(from.latitude) * cosDegrees(to.latitude) * power(sin(deltaLongitude / 2), 2)
-        // Rounding can put antipodal points just over 1
-        val c = 2 * atan2(sqrt(a), sqrt((1 - a).coerceAtLeast(0.0)))
-        return (radius * c).toFloat()
+    internal fun getGreatCircleDistance(from: Coordinate, to: Coordinate, radius: Double): Float {
+        return getGreatCircleDistance(from, to, radius, cosDegrees(from.latitude), cosDegrees(to.latitude))
     }
 
     fun containedByArea(coordinate: Coordinate, area: IGeoArea): Boolean {
@@ -654,6 +660,18 @@ object Geography {
         )
     }
 
+    private inline fun <T> trackAngles(
+        point: Coordinate,
+        start: Coordinate,
+        end: Coordinate,
+        result: (Double, Float, Double) -> T
+    ): T {
+        val angle = getGreatCircleDistance(start, point, EARTH_AVERAGE_RADIUS) / EARTH_AVERAGE_RADIUS
+        val delta = getInitialGreatCircleBearing(start, point).toRadians() -
+            getInitialGreatCircleBearing(start, end).toRadians()
+        return result(angle, delta, asin(sin(angle) * sin(delta)))
+    }
+
     fun getCrossTrackDistance(
         point: Coordinate,
         start: Coordinate,
@@ -664,15 +682,7 @@ object Geography {
             return Distance.meters(0f)
         }
 
-        val startToPoint = haversine(start, point, EARTH_AVERAGE_RADIUS)
-        val startToEnd = haversine(start, end, EARTH_AVERAGE_RADIUS)
-
-        val distanceFromStart = startToPoint[0] / EARTH_AVERAGE_RADIUS
-        val bearingFromStart = startToPoint[1].toRadians()
-        val bearingLine = startToEnd[1].toRadians()
-
-        val crossTrackDistanceRadians =
-            asin(sin(distanceFromStart) * sin(bearingFromStart - bearingLine))
+        val crossTrackDistanceRadians = trackAngles(point, start, end) { _, _, cross -> cross }
         val crossTrackDistance = crossTrackDistanceRadians * EARTH_AVERAGE_RADIUS
 
         return Distance.meters(crossTrackDistance.toFloat())
@@ -692,19 +702,10 @@ object Geography {
             return Distance.meters(start.distanceTo(end))
         }
 
-        val startToPoint = haversine(start, point, EARTH_AVERAGE_RADIUS)
-        val startToEnd = haversine(start, end, EARTH_AVERAGE_RADIUS)
-
-        val distanceFromStart = startToPoint[0] / EARTH_AVERAGE_RADIUS
-        val bearingFromStart = startToPoint[1].toRadians()
-        val bearingLine = startToEnd[1].toRadians()
-
-        val crossTrackDistanceRadians =
-            asin(sin(distanceFromStart) * sin(bearingFromStart - bearingLine))
-
-        val radians = acos(cos(distanceFromStart) / abs(cos(crossTrackDistanceRadians)))
-        val distance = radians * EARTH_AVERAGE_RADIUS * sign(cos(bearingLine - bearingFromStart))
-        return Distance.meters(distance.toFloat())
+        return trackAngles(point, start, end) { angle, delta, cross ->
+            val radians = acos(cos(angle) / abs(cos(cross)))
+            Distance.meters((radians * EARTH_AVERAGE_RADIUS * sign(cos(delta))).toFloat())
+        }
     }
 
     fun getNearestPoint(
@@ -723,14 +724,12 @@ object Geography {
             return start
         }
 
-        val lineDistance = start.distanceTo(end)
-        if (alongTrack.value > lineDistance) {
+        val line = vincenty(start, end)
+        if (alongTrack.value > line[0]) {
             return end
         }
 
-
-        val bearing = start.bearingTo(end)
-        return start.plus(alongTrack, bearing)
+        return start.plus(alongTrack, Bearing.from(line[1]))
     }
 
     fun destination(from: Coordinate, distance: Float, bearing: Bearing): Coordinate {
@@ -785,4 +784,114 @@ object Geography {
         }
         return Distance.meters(sum)
     }
+}
+
+private fun longitudeCorrection(
+    sinAlpha: Double, sigma: Double, sinSigma: Double, cosSigma: Double, cos2SM: Double
+): Double {
+    val f = ReferenceEllipsoid.wgs84.flattening
+    val cosSqAlpha = 1.0 - sinAlpha * sinAlpha
+    val c = f / 16.0 * cosSqAlpha * (4.0 + f * (4.0 - 3.0 * cosSqAlpha))
+    return (1.0 - c) * f * sinAlpha *
+            (sigma + c * sinSigma * (cos2SM + c * cosSigma * (-1.0 + 2.0 * cos2SM * cos2SM)))
+}
+
+private fun longitudeDifference(delta: Double): Double {
+    return when {
+        delta > 180 -> delta - 360
+        delta < -180 -> delta + 360
+        else -> delta
+    }
+}
+
+private inline fun symmetricVincentyRoute(
+    lat1: Double, lat2: Double, longitude: Double,
+    finish: (Float, Float, Float) -> Unit
+) {
+    val earth = ReferenceEllipsoid.wgs84
+    val f = earth.flattening
+    when {
+        lat1 == lat2 && longitude == 0.0 -> finish(0f, 0f, 0f)
+        lat1 != -lat2 || abs(longitude) <= PI * (1 - f) -> return
+        abs(longitude) == PI -> {
+            val uSquared = (earth.a * earth.a - earth.b * earth.b) / (earth.b * earth.b)
+            val distance = (earth.b * vincentyScale(uSquared) * PI).toFloat()
+            val south = sign(longitude).toFloat() * 180f
+            if (lat1 < 0) finish(distance, south, 0f) else finish(distance, 0f, south)
+        }
+        else -> {
+            val tanU1 = (1 - f) * tan(lat1.toRadians())
+            oppositeLatitudeRoute(longitude, 1 / sqrt(1 + tanU1 * tanU1), lat1 < 0, finish)
+        }
+    }
+}
+
+private fun vincentyDistance(
+    cosSqAlpha: Double, sigma: Double, sinSigma: Double, cosSigma: Double, cos2SM: Double
+): Float {
+    val earth = ReferenceEllipsoid.wgs84
+    val uSquared = cosSqAlpha * (earth.a * earth.a - earth.b * earth.b) / (earth.b * earth.b)
+    val scale = vincentyScale(uSquared)
+    val coefficient = uSquared / 1024.0 *  // (4)
+            (256.0 + uSquared *
+                    (-128.0 + uSquared * (74.0 - 47.0 * uSquared)))
+    val cos2SMSq = cos2SM * cos2SM
+    val deltaSigma = (coefficient * sinSigma *  // (6)
+            (cos2SM + coefficient / 4.0 *
+                    (cosSigma * (-1.0 + 2.0 * cos2SMSq) -
+                            coefficient / 6.0 * cos2SM *
+                            (-3.0 + 4.0 * sinSigma * sinSigma) *
+                            (-3.0 + 4.0 * cos2SMSq))))
+    return (ReferenceEllipsoid.wgs84.b * scale * (sigma - deltaSigma)).toFloat()
+}
+
+private fun vincentyScale(uSquared: Double): Double {
+    return 1 + uSquared / 16384.0 *  // (3)
+            (4096.0 + uSquared *
+                    (-768 + uSquared * (320.0 - 175.0 * uSquared)))
+}
+
+// WHY: At opposite latitudes the auxiliary arc can be π, making the bearing in (17) indeterminate.
+private inline fun oppositeLatitudeRoute(
+    longitude: Double, cosU1: Double, south: Boolean,
+    finish: (Float, Float, Float) -> Unit
+) {
+    val earth = ReferenceEllipsoid.wgs84
+    val f = earth.flattening
+    val deficit = (PI - abs(longitude)) / (PI * f)
+    var sinAlpha = deficit
+    repeat(6) {
+        val cosSqAlpha = 1.0 - sinAlpha * sinAlpha
+        val c = f / 16.0 * cosSqAlpha * (4.0 + f * (4.0 - 3.0 * cosSqAlpha))
+        sinAlpha = deficit / (1.0 - c)
+    }
+    if (sinAlpha > cosU1) return
+
+    val uSquared = (1.0 - sinAlpha * sinAlpha) * (earth.a * earth.a - earth.b * earth.b) / (earth.b * earth.b)
+    val distance = earth.b * vincentyScale(uSquared) * PI
+    val angle = asin(sinAlpha / cosU1).toDegrees()
+    val initial = if (south) 180.0 - angle else angle
+    val direction = sign(longitude)
+    finish(
+        distance.toFloat(),
+        (direction * initial).toFloat(),
+        (direction * (180.0 - initial)).toFloat()
+    )
+}
+
+private fun getGreatCircleDistance(
+    from: Coordinate,
+    to: Coordinate,
+    radius: Double,
+    cosFrom: Double,
+    cosTo: Double
+): Float {
+    val deltaLatitude = to.latitude.toRadians() - from.latitude.toRadians()
+    val deltaLongitude = to.longitude.toRadians() - from.longitude.toRadians()
+    val sinLat = sin(deltaLatitude / 2)
+    val sinLon = sin(deltaLongitude / 2)
+    val a = sinLat * sinLat + cosFrom * cosTo * (sinLon * sinLon)
+    // Rounding can put antipodal points just over 1
+    val c = 2 * atan2(sqrt(a), sqrt((1 - a).coerceAtLeast(0.0)))
+    return (radius * c).toFloat()
 }

@@ -29,15 +29,23 @@ open class PreparedGrid internal constructor(
     }
 }
 
-internal class CylindricalGrid(
+internal inline fun prepareCylindricalGrid(
     projection: IMapProjection,
     grid: GeographicGrid,
     projectX: (Double) -> Float,
     projectY: (Double) -> Float
-) : PreparedGrid(projection, grid) {
-    private val xs = FloatArray(grid.longitudes.size) { projectX(grid.longitudes[it]) }
-    private val ys = FloatArray(grid.latitudes.size) { projectY(grid.latitudes[it]) }
+): PreparedGrid {
+    val xs = FloatArray(grid.longitudes.size) { projectX(grid.longitudes[it]) }
+    val ys = FloatArray(grid.latitudes.size) { projectY(grid.latitudes[it]) }
+    return CylindricalGrid(projection, grid, xs, ys)
+}
 
+internal class CylindricalGrid(
+    projection: IMapProjection,
+    grid: GeographicGrid,
+    private val xs: FloatArray,
+    private val ys: FloatArray
+) : PreparedGrid(projection, grid) {
     override fun project(rows: IntRange, columns: IntRange, output: FloatArray) {
         writeCylindricalGrid(xs, rows, columns, output) { ys[it] }
     }

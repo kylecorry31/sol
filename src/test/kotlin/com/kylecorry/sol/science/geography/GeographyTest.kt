@@ -21,6 +21,40 @@ import java.util.stream.Stream
 
 class GeographyTest {
 
+    // WHY: Independent WGS84 references from Python GeographicLib 2.2.1 Geodesic.WGS84.Inverse.
+    @Test
+    fun vincentyMatchesWgs84() {
+        val csv = requireNotNull(javaClass.getResourceAsStream("/geography/vincenty-wgs84.csv"))
+        // WHY: Creating a JUnit invocation for each of the 10,240 routes dominates the calculation time.
+        csv.bufferedReader().useLines { lines ->
+            val count = lines.drop(1).onEachIndexed { index, line ->
+                val values = line.split(',').map(String::toDouble)
+                try {
+                    checkWgs84Route(values[0], values[1], values[2], values[3], values[4], values[5], values[6])
+                } catch (error: AssertionError) {
+                    throw AssertionError("vincenty-wgs84.csv line ${index + 2}: $line", error)
+                }
+            }.count()
+            assertEquals(10240, count)
+        }
+    }
+
+    private fun checkWgs84Route(
+        lat1: Double, lon1: Double, lat2: Double, lon2: Double,
+        meters: Double, initial: Double, finalBearing: Double
+    ) {
+        val from = Coordinate(lat1, lon1)
+        val to = Coordinate(lat2, lon2)
+        val result = Geography.vincenty(from, to)
+        assertEquals(result[0], from.distanceTo(to))
+        assertEquals(Bearing.from(result[1]), from.bearingTo(to))
+        val tolerance = Math.ulp(meters.toFloat()) / 2.0 + 0.001
+        assertEquals(meters, result[0].toDouble(), tolerance)
+        assertEquals(initial, result[1].toDouble(), 0.0001)
+        assertEquals(finalBearing, result[2].toDouble(), 0.0001)
+        assertEquals(meters, to.distanceTo(from).toDouble(), tolerance)
+    }
+
     @Test
     fun haversineFinalBearingMatchesVincenty() {
         val newYork = Coordinate(40.7128, -74.0060)
