@@ -45,7 +45,7 @@ class TimePropertyTest {
 
     @Test
     fun `a zoned time rounds to the nearest multiple of minutes`() {
-        checkThat(everySample(300) { rounding() }).satisfies { (time, minutes) ->
+        checkThat(everySample { rounding() }).satisfies { (time, minutes) ->
             val rounded = time.roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && rounded.second == 0 && isWithinHalf(time, rounded, minutes)
         }
@@ -53,7 +53,7 @@ class TimePropertyTest {
 
     @Test
     fun `a local time rounds to the nearest multiple of minutes`() {
-        checkThat(everySample(300) { rounding() }).satisfies { (time, minutes) ->
+        checkThat(everySample { rounding() }).satisfies { (time, minutes) ->
             val rounded = time.toLocalDateTime().roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && isWithinHalf(time.toLocalDateTime(), rounded, minutes)
         }
@@ -61,7 +61,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings start and end on the ends of the range`() {
-        checkThat(everySample(100) { readings() }).satisfies { readings ->
+        checkThat(everySample { readings() }).satisfies { readings ->
             val times = readings.times
             times.first() == readings.start.toInstant() && times.last() == readings.end.toInstant()
         }
@@ -69,7 +69,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings are in order and no more than a step apart`() {
-        checkThat(everySample(100) { readings() }).satisfies { readings ->
+        checkThat(everySample { readings() }).satisfies { readings ->
             readings.times.zipWithNext().all { (a, b) -> a < b && Duration.between(a, b) <= readings.step }
         }
     }

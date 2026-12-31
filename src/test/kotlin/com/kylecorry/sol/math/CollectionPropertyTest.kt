@@ -86,7 +86,7 @@ class CollectionPropertyTest {
         checkThat(everyValue(0..5)).satisfies { capacity ->
             checkThat(system { RingBuffer<Int>(capacity) })
                 .behavesLike { ArrayDeque<Int>() }
-                .underRandomOperations(iterations = 10) { if (nextInt(10) == 0) null else edgeCaseInt() }
+                .underRandomOperations { if (nextInt(10) == 0) null else edgeCaseInt() }
                 .whenApplying { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
             true
         }
@@ -108,7 +108,7 @@ class CollectionPropertyTest {
         checkThat(everyValue(1..6)).satisfies { size ->
             checkThat(system { MedianFilter(size) })
                 .behavesLike { mutableListOf<Float>() }
-                .underRandomOperations(iterations = 10) { edgeCaseInt(-20..20).toFloat() }
+                .underRandomOperations { edgeCaseInt(-20..20).toFloat() }
                 .whenApplying { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
             true
         }
@@ -152,14 +152,14 @@ class CollectionPropertyTest {
 
     @Test
     fun `reordering can be inverted`() {
-        checkThat(everySample(50) { reorder() }).satisfies { (data, indices) ->
+        checkThat(everySample { reorder() }).satisfies { (data, indices) ->
             Lists.reorder(Lists.reorder(data, indices), indices, inverse = true) == data
         }
     }
 
     @Test
     fun `reordering by the sort indices sorts the list`() {
-        checkThat(everySample(50) { reorder() }).satisfies { (data, _) ->
+        checkThat(everySample { reorder() }).satisfies { (data, _) ->
             Lists.reorder(data, Lists.sortIndices(data)) == data.sorted() &&
                 Lists.reorder(data, Lists.sortIndicesDescending(data)) == data.sortedDescending()
         }
@@ -174,7 +174,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a spatial grid returns every nearby point`() {
-        checkThat(everySample(100) { search() }).satisfies { search ->
+        checkThat(everySample { search() }).satisfies { search ->
             val candidates = SpatialGrid(search.points, search.cellSize).getCandidates(search.query)
             candidates.containsAll(search.points.indices.filter { search.isNearby(search.points[it]) })
         }
@@ -182,7 +182,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a spatial grid returns each point at most once`() {
-        checkThat(everySample(100) { search() }).satisfies { search ->
+        checkThat(everySample { search() }).satisfies { search ->
             val candidates = SpatialGrid(search.points, search.cellSize).getCandidates(search.query)
             candidates.toSet().size == candidates.size
         }
@@ -190,7 +190,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a simplified path keeps its endpoints`() {
-        checkThat(everySample(50) { path() }).satisfies { path ->
+        checkThat(everySample { path() }).satisfies { path ->
             val result = path.simplified
             result.firstOrNull() == path.points.firstOrNull() && result.lastOrNull() == path.points.lastOrNull()
         }
@@ -198,7 +198,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a simplified path only removes points`() {
-        checkThat(everySample(50) { path() }).satisfies { path ->
+        checkThat(everySample { path() }).satisfies { path ->
             val result = path.simplified
             result == path.points.filter { it in result }
         }
@@ -206,7 +206,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `removed points are within epsilon of the simplified path`() {
-        checkThat(everySample(50) { path() }).satisfies { path ->
+        checkThat(everySample { path() }).satisfies { path ->
             path.simplified.zipWithNext().all { (a, b) ->
                 path.points.filter { it.first > a.first && it.first < b.first }
                     .all { abs(path.distance(it, a, b)) <= path.epsilon }

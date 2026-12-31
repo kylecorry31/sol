@@ -30,7 +30,7 @@ class DistancePropertyTest {
 
     @Test
     fun `travelling a distance then measuring it gives the same distance`() {
-        checkThat(everySample(500) { journey() }).satisfies { journey ->
+        checkThat(everySample { journey() }).satisfies { journey ->
             val measured = journey.start.distanceTo(journey.end, false)
             abs(measured - journey.distance) <= 1 + journey.distance * 1e-6
         }
@@ -38,7 +38,7 @@ class DistancePropertyTest {
 
     @Test
     fun `travelling on a bearing then measuring it gives the same bearing`() {
-        checkThat(everySample(500) { journey() }).satisfies { journey ->
+        checkThat(everySample { journey() }).satisfies { journey ->
             val direction = journey.start.bearingTo(journey.end, false).value
             abs((direction - journey.bearing).IEEErem(360f)) < 0.05f
         }
@@ -57,7 +57,7 @@ class DistancePropertyTest {
     // The sphere is within 0.6% of the ellipsoid
     @Test
     fun `ellipsoid and sphere distances agree`() {
-        checkThat(everySample(1000) { pair() }).satisfies { (a, b) ->
+        checkThat(everySample { pair() }).satisfies { (a, b) ->
             val sphere = a.distanceTo(b, false)
             abs(a.distanceTo(b) - sphere) <= 1 + sphere * 0.006f
         }
@@ -65,13 +65,13 @@ class DistancePropertyTest {
 
     @Test
     fun `distance is the same in both directions`() {
-        checkThat(everySample(1000) { pair() }).satisfies { (a, b) ->
+        checkThat(everySample { pair() }).satisfies { (a, b) ->
             abs(a.distanceTo(b) - b.distanceTo(a)) <= 1 + a.distanceTo(b, false) * 1e-6f
         }
     }
 
     @Test
     fun `a location is no distance from itself`() {
-        checkThat(everySample(1000) { coordinate() }).satisfies { it.distanceTo(it) == 0f }
+        checkThat(everySample { coordinate() }).satisfies { it.distanceTo(it) == 0f }
     }
 }

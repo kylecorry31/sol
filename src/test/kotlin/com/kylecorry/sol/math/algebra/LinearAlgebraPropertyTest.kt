@@ -47,7 +47,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the solution of a linear system is the values it was made from`() {
-        checkThat(everySample(100) { system() }).satisfies { system ->
+        checkThat(everySample { system() }).satisfies { system ->
             val solved = LinearAlgebra.solveLinear(system.matrix, Vector(system.b.toFloatArray()))
             system.x.indices.all { abs(solved[it] - system.x[it]) < 1e-2f }
         }
@@ -55,7 +55,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `a matrix times its inverse is the identity`() {
-        checkThat(everySample(50) { matrix(nextInt(1, 6)) }).satisfies { a ->
+        checkThat(everySample { matrix(nextInt(1, 6)) }).satisfies { a ->
             val matrix = Matrix.create(a.map { it.toFloatArray() }.toTypedArray())
             val product = LinearAlgebra.dot(matrix, LinearAlgebra.inverse(matrix))
             a.indices.all { row ->
@@ -66,7 +66,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `decomposing a symmetric matrix gives its eigenvectors`() {
-        checkThat(everySample(100) { symmetricMatrix() }).satisfies { matrix ->
+        checkThat(everySample { symmetricMatrix() }).satisfies { matrix ->
             val (values, vectors) = decompose(matrix)
             matrix.indices.all { i ->
                 matrix.indices.all { row ->
@@ -79,7 +79,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the eigenvectors of a symmetric matrix are orthonormal`() {
-        checkThat(everySample(100) { symmetricMatrix() }).satisfies { matrix ->
+        checkThat(everySample { symmetricMatrix() }).satisfies { matrix ->
             val vectors = decompose(matrix).second
             matrix.indices.all { i ->
                 matrix.indices.all { j ->

@@ -41,7 +41,7 @@ class TrilaterationPropertyTest {
     // The answer must be within 5% of the spread of the points
     @Test
     fun `trilateration finds the point the distances were measured from`() {
-        checkThat(everySample(500) { case() }).satisfies { case ->
+        checkThat(everySample { case() }).satisfies { case ->
             val result = Geography.trilaterate(case.readings).locations.singleOrNull()
             result != null && result.degreesBetween(case.location) <= case.spread * 0.05
         }

@@ -67,7 +67,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `rule of twelfths levels start and end on the tides`() {
-        checkThat(everySample(300) { tides() }).satisfies { (first, second) ->
+        checkThat(everySample { tides() }).satisfies { (first, second) ->
             val levels = ruleOfTwelfthsLevels(first, second)
             isAt(levels.first(), first) && isAt(levels.last(), second)
         }
@@ -75,7 +75,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `rule of twelfths levels only move towards the second tide`() {
-        checkThat(everySample(300) { tides() }).satisfies { (first, second) ->
+        checkThat(everySample { tides() }).satisfies { (first, second) ->
             ruleOfTwelfthsLevels(first, second)
                 .zipWithNext { a, b -> if (first.isHigh) a - b else b - a }
                 .all { it >= -1e-4f }
@@ -84,7 +84,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `gap levels start and end on the tides`() {
-        checkThat(everySample(300) { tides() to edgeCaseFloat(0.1f, 1f) }).satisfies { (tides, frequency) ->
+        checkThat(everySample { tides() to edgeCaseFloat(0.1f, 1f) }).satisfies { (tides, frequency) ->
             val (first, second) = tides
             val calculator = GapWaterLevelCalculator(first, second, frequency)
             isAt(calculator.calculate(first.time), first) && isAt(calculator.calculate(second.time), second)
@@ -94,7 +94,7 @@ class WaterLevelPropertyTest {
     // Checked every 10 minutes
     @Test
     fun `gap levels stay between the tides`() {
-        checkThat(everySample(300) { tides() to edgeCaseFloat(0.1f, 1f) }).satisfies { (tides, frequency) ->
+        checkThat(everySample { tides() to edgeCaseFloat(0.1f, 1f) }).satisfies { (tides, frequency) ->
             val (first, second) = tides
             val heights = listOf(checkNotNull(first.height), checkNotNull(second.height))
             val range = heights.min() - 1e-2f..heights.max() + 1e-2f
@@ -106,7 +106,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `bulk harmonic levels match single levels`() {
-        checkThat(everySample(30) { harmonics() }).satisfies { (harmonics, start, step) ->
+        checkThat(everySample { harmonics() }).satisfies { (harmonics, start, step) ->
             val levels = HarmonicWaterLevelCalculator(harmonics).calculate(start, step, 100)
             val single = HarmonicWaterLevelCalculator(harmonics)
             levels.indices.all { abs(levels[it] - single.calculate(start.plus(step.multipliedBy(it.toLong())))) < 1e-2f }
@@ -115,7 +115,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `lunitidal levels do not depend on what was calculated before`() {
-        checkThat(everySample(60) { lunitidal() }).satisfies { (location, interval, times) ->
+        checkThat(everySample { lunitidal() }).satisfies { (location, interval, times) ->
             val calculator = LunitidalWaterLevelCalculator(interval, location)
             times.all {
                 abs(calculator.calculate(it) - LunitidalWaterLevelCalculator(interval, location).calculate(it)) < 1e-2f

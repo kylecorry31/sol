@@ -26,7 +26,7 @@ class PolynomialPropertyTest {
 
     @Test
     fun `a polynomial can be parsed from its string`() {
-        checkThat(everySample(2000) { polynomial() }).satisfies { polynomial ->
+        checkThat(everySample { polynomial() }).satisfies { polynomial ->
             Polynomial.of(polynomial.toString()) == polynomial
         }
     }

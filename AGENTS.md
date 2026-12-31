@@ -6,7 +6,7 @@
 
 ## Property tests
 
-Property tests use lynx, live beside the unit tests in `src/test`, and are named `*PropertyTest`. Do not pass `seed`: `gradle.properties` sets it to 1 so that every run checks the same inputs. Each test uses a modest number of iterations so the unit suite stays fast. The nightly workflow runs them with a random seed and many more iterations.
+Property tests use lynx, live beside the unit tests in `src/test`, and are named `*PropertyTest`. Do not pass `seed`: `gradle.properties` sets it to 1 so that every run checks the same inputs. Use lynx's default iterations and steps. Only override them when there is a clear reason, such as a test too slow to run that many times, and comment why. The nightly workflow runs them with a random seed and 100 times the iterations.
 
 Only write one where generated inputs can find something examples can't: a large space of inputs or operation sequences, such as round trips, parsers, geometry, and stateful structures. Do not write one for behavior the unit tests already cover, for simple field mappings, or for guards and state tables that a few examples can list in full.
 

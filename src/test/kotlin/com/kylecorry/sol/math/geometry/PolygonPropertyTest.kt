@@ -42,21 +42,21 @@ class PolygonPropertyTest {
     // Floats 100,000 from the origin are only precise to about 0.01
     @Test
     fun `moving a polygon moves its centroid with it`() {
-        checkThat(everySample(1000) { triangle() }).satisfies { triangle ->
+        checkThat(everySample { triangle() }).satisfies { triangle ->
             isNear(triangle.moved.centroid(), triangle.atOrigin.centroid() + triangle.offset, 0.02f)
         }
     }
 
     @Test
     fun `moving a polygon does not change its area`() {
-        checkThat(everySample(1000) { triangle() }).satisfies { triangle ->
+        checkThat(everySample { triangle() }).satisfies { triangle ->
             triangle.moved.area() == triangle.atOrigin.area()
         }
     }
 
     @Test
     fun `a polygon contains the middle of each of its sides`() {
-        checkThat(everySample(1000) { evenTriangle() }).satisfies { polygon ->
+        checkThat(everySample { evenTriangle() }).satisfies { polygon ->
             polygon.edges.all {
                 Geometry.contains(polygon, Vector2((it.start.x + it.end.x) / 2, (it.start.y + it.end.y) / 2))
             }

@@ -54,7 +54,7 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `bounds contain the points they were made from`() {
-        checkThat(everySample(300) { points() }).satisfies { points ->
+        checkThat(everySample { points() }).satisfies { points ->
             val bounds = CoordinateBounds.from(points)
             points.all { bounds.contains(it) }
         }
@@ -62,7 +62,7 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `bounds contain their center`() {
-        checkThat(everySample(300) { points() }).satisfies { points ->
+        checkThat(everySample { points() }).satisfies { points ->
             val bounds = CoordinateBounds.from(points)
             bounds.contains(bounds.center)
         }
@@ -70,7 +70,7 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `grown bounds still contain the points`() {
-        checkThat(everySample(300) { points() to edgeCaseFloat(0f, 2f) }).satisfies { (points, percent) ->
+        checkThat(everySample { points() to edgeCaseFloat(0f, 2f) }).satisfies { (points, percent) ->
             val grown = CoordinateBounds.from(points).grow(percent)
             points.all { grown.contains(it) }
         }
@@ -78,28 +78,28 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `bounds intersection is symmetric`() {
-        checkThat(everySample(300) { box() to box() }).satisfies { (a, b) ->
+        checkThat(everySample { box() to box() }).satisfies { (a, b) ->
             a.intersects(b) == b.intersects(a)
         }
     }
 
     @Test
     fun `bounds that share a location intersect`() {
-        checkThat(everySample(300) { box() to box() }).satisfies { (a, b) ->
+        checkThat(everySample { box() to box() }).satisfies { (a, b) ->
             locationsIn(a).none { b.contains(it) } || a.intersects(b)
         }
     }
 
     @Test
     fun `bounds contain other bounds exactly when they contain all of their locations`() {
-        checkThat(everySample(1000) { box() to box() }).satisfies { (a, b) ->
+        checkThat(everySample { box() to box() }).satisfies { (a, b) ->
             a.contains(b) == locationsIn(b).all { a.contains(it) }
         }
     }
 
     @Test
     fun `the bounds of a geofence contain every location inside it`() {
-        checkThat(everySample(2000) { fence() }).satisfies { (geofence, location) ->
+        checkThat(everySample { fence() }).satisfies { (geofence, location) ->
             !geofence.contains(location) || CoordinateBounds.from(geofence).contains(location)
         }
     }

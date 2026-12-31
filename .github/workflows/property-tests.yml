@@ -24,4 +24,4 @@ jobs:
         run: chmod +x gradlew
       # A failure reports its seed. Replay it with -Dlynx.seed=<seed> and the same multiplier.
       - name: Check the properties with new inputs
-        run: ./gradlew test --tests '*PropertyTest' -Dlynx.seed=random -Dlynx.iterations.multiplier=500
+        run: ./gradlew test --tests '*PropertyTest' -Dlynx.seed=random -Dlynx.iterations.multiplier=100

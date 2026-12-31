@@ -37,14 +37,14 @@ class LoessFilterPropertyTest {
     // slope, which can leave the line. Those lines are not checked.
     @Test
     fun `robustness iterations do not move points which are already on a line`() {
-        checkThat(everySample(3000) { line(1000) }).satisfies { line ->
+        checkThat(everySample { line(1000) }).satisfies { line ->
             !matches(smooth2D(line, 0), line.points) || matches(smooth2D(line, 2), line.points)
         }
     }
 
     @Test
     fun `smoothing points on a line leaves them on the line`() {
-        checkThat(everySample(1000) { line(1000) }).satisfies { line ->
+        checkThat(everySample { line(1000) }).satisfies { line ->
             val smoothed = LoessFilter(line.span).filter(line.xs.map { listOf(it) }, line.points.map { it.y })
             matches(smoothed, line.points)
         }

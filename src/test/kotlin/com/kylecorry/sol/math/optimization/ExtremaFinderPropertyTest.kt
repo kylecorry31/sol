@@ -47,21 +47,21 @@ class ExtremaFinderPropertyTest {
 
     @Test
     fun `highs and lows of a list alternate`() {
-        checkThat(everySample(1000) { signal() }).satisfies { alternate(it.fromList()) }
+        checkThat(everySample { signal() }).satisfies { alternate(it.fromList()) }
     }
 
     @Test
     fun `each extremum of a list is the furthest value since the one before it`() {
-        checkThat(everySample(1000) { signal() }).satisfies { areFurthestSincePrevious(it, it.fromList()) }
+        checkThat(everySample { signal() }).satisfies { areFurthestSincePrevious(it, it.fromList()) }
     }
 
     @Test
     fun `highs and lows of a function alternate`() {
-        checkThat(everySample(1000) { signal() }).satisfies { alternate(it.fromFunction()) }
+        checkThat(everySample { signal() }).satisfies { alternate(it.fromFunction()) }
     }
 
     @Test
     fun `each extremum of a function is the furthest value since the one before it`() {
-        checkThat(everySample(1000) { signal() }).satisfies { areFurthestSincePrevious(it, it.fromFunction()) }
+        checkThat(everySample { signal() }).satisfies { areFurthestSincePrevious(it, it.fromFunction()) }
     }
 }

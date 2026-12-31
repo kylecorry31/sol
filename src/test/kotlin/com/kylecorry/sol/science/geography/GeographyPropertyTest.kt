@@ -54,7 +54,7 @@ class GeographyPropertyTest {
             DegreesDecimalMinutesCoordinateFormat() to 1e-5,
             DegreesMinutesSecondsCoordinateFormat() to 3e-5
         )
-        checkThat(everySample(300) { coordinate() }).satisfies { location ->
+        checkThat(everySample { coordinate() }).satisfies { location ->
             formats.all { (format, tolerance) ->
                 isNear(location, format.parse(format.toString(location)), tolerance)
             }
@@ -65,7 +65,7 @@ class GeographyPropertyTest {
     @Test
     fun `grid formats can be parsed`() {
         val formats = listOf(UTMCoordinateFormat(), MGRSCoordinateFormat(), USNGCoordinateFormat())
-        checkThat(everySample(300) { coordinate() }).satisfies { location ->
+        checkThat(everySample { coordinate() }).satisfies { location ->
             formats.all { format ->
                 isNear(location, format.parse(format.toString(location)), 5e-5)
             }
@@ -89,7 +89,7 @@ class GeographyPropertyTest {
     @Test
     fun `OSGB can be parsed in Great Britain`() {
         val format = OSGBCoordinateFormat()
-        checkThat(everySample(100) {
+        checkThat(everySample {
             Coordinate(edgeCaseDouble(50.5, 58.0), edgeCaseDouble(-5.0, 1.0))
         }).satisfies { location ->
             isNear(location, format.parse(format.toString(location)), 2e-4)
@@ -111,7 +111,7 @@ class GeographyPropertyTest {
 
     @Test
     fun `the cylindrical equidistant projection can be inverted`() {
-        checkThat(everySample(300) { view() }).satisfies { view ->
+        checkThat(everySample { view() }).satisfies { view ->
             val projection = CylindricalEquidistantProjection(view.scale)
             isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
         }
@@ -119,7 +119,7 @@ class GeographyPropertyTest {
 
     @Test
     fun `the Mercator projection can be inverted`() {
-        checkThat(everySample(300) { view() }).satisfies { view ->
+        checkThat(everySample { view() }).satisfies { view ->
             val projection = MercatorProjection(view.scale)
             isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
         }
@@ -128,7 +128,7 @@ class GeographyPropertyTest {
     // Locations more than 80 degrees from the center are too close to the edge of the globe to check
     @Test
     fun `the orthographic projection can be inverted`() {
-        checkThat(everySample(300) { view() }).satisfies { view ->
+        checkThat(everySample { view() }).satisfies { view ->
             val projection = OrthographicProjection(view.center, Vector2(100f, 200f), view.scale.toDouble())
             view.center.degreesBetween(view.location) >= 80 ||
                 isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 0.1)
@@ -137,7 +137,7 @@ class GeographyPropertyTest {
 
     @Test
     fun `the azimuthal equidistant projection can be inverted`() {
-        checkThat(everySample(200) { nearby() }).satisfies { (center, location, isYFlipped) ->
+        checkThat(everySample { nearby() }).satisfies { (center, location, isYFlipped) ->
             val projection = AzimuthalEquidistantProjection(center, Vector2(5f, 10f), 0.01f, isYFlipped)
             isNear(location, projection.toCoordinate(projection.toPixels(location)), 0.02)
         }

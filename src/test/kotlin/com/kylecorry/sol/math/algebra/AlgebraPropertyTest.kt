@@ -29,7 +29,7 @@ class AlgebraPropertyTest {
     // Equations without an x term have no roots to check
     @Test
     fun `both roots solve the equation`() {
-        checkThat(everySample(2000) { equation() }).satisfies { equation ->
+        checkThat(everySample { equation() }).satisfies { equation ->
             val roots = Algebra.solve(equation)
             (equation.a == 0f && equation.b == 0f) || roots == null ||
                 (solves(equation, roots.first) && solves(equation, roots.second))

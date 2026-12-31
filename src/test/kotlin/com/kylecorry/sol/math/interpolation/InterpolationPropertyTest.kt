@@ -24,7 +24,7 @@ class InterpolationPropertyTest {
     // Newton interpolation is unstable with many points, so it is only checked with up to 4
     @Test
     fun `interpolators pass through their points`() {
-        checkThat(everySample(300) { points(2) to nextInt(1, 4) }).satisfies { (points, order) ->
+        checkThat(everySample { points(2) to nextInt(1, 4) }).satisfies { (points, order) ->
             val interpolators = listOfNotNull(
                 LinearInterpolator(points),
                 LocalNewtonInterpolator(points, order.coerceAtMost(points.size - 1)),
@@ -38,7 +38,7 @@ class InterpolationPropertyTest {
 
     @Test
     fun `interpolators reproduce a line`() {
-        checkThat(everySample(300) {
+        checkThat(everySample {
             Triple(points(3), nextInt(-3, 4) to nextInt(-3, 4), edgeCaseFloat(-15f, 15f))
         }).satisfies { (points, line, x) ->
             val onLine = points.map { Vector2(it.x, line.first * it.x + line.second) }.sortedBy { it.x }
@@ -51,7 +51,7 @@ class InterpolationPropertyTest {
     // The same range is checked as whole numbers, and as hundredths, which aren't exact in binary
     @Test
     fun `every multiple in the range is returned`() {
-        checkThat(everySample(300) {
+        checkThat(everySample {
             val multiple = listOf(1, 2, 5, 25).random(this)
             Triple(edgeCaseInt(-200..200), edgeCaseInt(-200..200), multiple)
         }).satisfies { (start, end, multiple) ->

@@ -30,7 +30,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the transform matches the definition`() {
-        checkThat(everySample(200) { signal(0..8) }).satisfies { signal ->
+        checkThat(everySample { signal(0..8) }).satisfies { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             signal.indices.all { isTerm(signal, it, spectrum[it]) }
         }
@@ -38,7 +38,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the inverse transform returns the signal`() {
-        checkThat(everySample(200) { signal(0..8) }).satisfies { signal ->
+        checkThat(everySample { signal(0..8) }).satisfies { signal ->
             val inverted = FastFourierTransform.ifft(FastFourierTransform.fft(signal))
             inverted.zip(signal).all { (a, b) -> abs(a - b) < 1e-3f }
         }
@@ -47,7 +47,7 @@ class FourierTransformPropertyTest {
     // The in place transform starts at 4 values, and leaves its output scaled by the size
     @Test
     fun `the in place inverse transform returns the signal`() {
-        checkThat(everySample(200) { signal(2..9) }).satisfies { signal ->
+        checkThat(everySample { signal(2..9) }).satisfies { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             val transform = InPlaceFourierTransform.of(signal.size)
             val real = FloatArray(signal.size)

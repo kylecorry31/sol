@@ -38,7 +38,7 @@ class CenterPropertyTest {
     // Allows for the float precision of the angle between them, about 0.03 degrees near zero
     @Test
     fun `the center is no farther from the middle of a group than its farthest location can be`() {
-        checkThat(everySample(1000) { cluster() }).satisfies { cluster ->
+        checkThat(everySample { cluster() }).satisfies { cluster ->
             val center = Geography.getCenter(cluster.points)
             center != null && center.degreesBetween(cluster.middle) <= cluster.radius + 0.05
         }
@@ -46,7 +46,7 @@ class CenterPropertyTest {
 
     @Test
     fun `turning locations around the Earth turns their center with them`() {
-        checkThat(everySample(1000) { turned() }).satisfies { (cluster, degrees) ->
+        checkThat(everySample { turned() }).satisfies { (cluster, degrees) ->
             val center = checkNotNull(Geography.getCenter(cluster.points))
             val moved = checkNotNull(Geography.getCenter(cluster.points.map { turn(it, degrees) }))
             moved.degreesBetween(turn(center, degrees)) <= 0.05
