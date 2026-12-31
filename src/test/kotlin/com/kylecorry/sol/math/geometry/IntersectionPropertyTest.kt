@@ -1,6 +1,6 @@
 package com.kylecorry.sol.math.geometry
 
-import com.kylecorry.lynx.checkProperty
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.Vector2
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -43,14 +43,14 @@ class IntersectionPropertyTest {
 
     @Test
     fun `segments intersect exactly when they cross`() {
-        checkProperty(2000, generate = { line() to line() }) { (a, b) ->
+        forRandom(2000) { line() to line() }.holds { (a, b) ->
             (IntersectionMath.getIntersection(a, b) != null) == crosses(a, b)
         }
     }
 
     @Test
     fun `a segment intersection is on both segments`() {
-        checkProperty(2000, generate = { line() to line() }) { (a, b) ->
+        forRandom(2000) { line() to line() }.holds { (a, b) ->
             val result = IntersectionMath.getIntersection(a, b)
             result == null || (distanceToSegment(result, a) < 1e-3f && distanceToSegment(result, b) < 1e-3f)
         }
@@ -58,7 +58,7 @@ class IntersectionPropertyTest {
 
     @Test
     fun `segment intersection does not depend on the order of the segments`() {
-        checkProperty(2000, generate = { line() to line() }) { (a, b) ->
+        forRandom(2000) { line() to line() }.holds { (a, b) ->
             val result = IntersectionMath.getIntersection(a, b)
             val swapped = IntersectionMath.getIntersection(b, a)
             if (result == null || swapped == null) result == swapped else result.distanceTo(swapped) < 1e-3f
@@ -67,14 +67,14 @@ class IntersectionPropertyTest {
 
     @Test
     fun `a line with no length does not intersect a circle`() {
-        checkProperty(1000, generate = { point() to Circle(point(), nextInt(0, 6).toFloat()) }) { (point, circle) ->
+        forRandom(1000) { point() to Circle(point(), nextInt(0, 6).toFloat()) }.holds { (point, circle) ->
             IntersectionMath.getIntersection(Line(point, point), circle) == null
         }
     }
 
     @Test
     fun `circle intersections are on the circle`() {
-        checkProperty(1000, generate = { lineAndCircle() }) { (line, circle) ->
+        forRandom(1000) { lineAndCircle() }.holds { (line, circle) ->
             val result = IntersectionMath.getIntersection(line, circle)
             val direction = (line.end - line.start).normalize()
             result == null || listOf(result.start, result.end).all {
@@ -87,7 +87,7 @@ class IntersectionPropertyTest {
     // A line whose ends are the same point is not checked
     @Test
     fun `a line which misses a circle stays outside of it`() {
-        checkProperty(1000, generate = { lineAndCircle() }) { (line, circle) ->
+        forRandom(1000) { lineAndCircle() }.holds { (line, circle) ->
             val d = line.end - line.start
             val offset = circle.center - line.start
             line.start == line.end || IntersectionMath.getIntersection(line, circle) != null ||
@@ -110,7 +110,7 @@ class IntersectionPropertyTest {
 
     @Test
     fun `rectangle intersections are on the segment and a side`() {
-        checkProperty(2000, generate = { line() to rectangle() }) { (line, rectangle) ->
+        forRandom(2000) { line() to rectangle() }.holds { (line, rectangle) ->
             IntersectionMath.getIntersection(line.start, line.end, rectangle).all { point ->
                 distanceToSegment(point, line) < 1e-3f && sides(rectangle).any { distanceToSegment(point, it) < 1e-3f }
             }
@@ -119,7 +119,7 @@ class IntersectionPropertyTest {
 
     @Test
     fun `every side a segment crosses has a rectangle intersection`() {
-        checkProperty(2000, generate = { line() to rectangle() }) { (line, rectangle) ->
+        forRandom(2000) { line() to rectangle() }.holds { (line, rectangle) ->
             val result = IntersectionMath.getIntersection(line.start, line.end, rectangle)
             sides(rectangle).mapNotNull { IntersectionMath.getIntersection(line, it) }
                 .all { crossing -> result.any { it.distanceTo(crossing) < 1e-3f } }

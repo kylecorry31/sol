@@ -1,7 +1,7 @@
 package com.kylecorry.sol.math.algebra
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeInt
+import com.kylecorry.lynx.forRandom
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.random.Random
@@ -28,7 +28,7 @@ class AlgebraPropertyTest {
     // Equations without an x term have no roots to check
     @Test
     fun `both roots solve the equation`() {
-        checkProperty(2000, generate = { equation() }) { equation ->
+        forRandom(2000) { equation() }.holds { equation ->
             val roots = Algebra.solve(equation)
             (equation.a == 0f && equation.b == 0f) || roots == null ||
                 (solves(equation, roots.first) && solves(equation, roots.second))

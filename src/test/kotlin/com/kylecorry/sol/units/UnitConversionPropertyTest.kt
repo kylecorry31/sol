@@ -1,8 +1,8 @@
 package com.kylecorry.sol.units
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeFloat
-import com.kylecorry.lynx.verifyForAll
+import com.kylecorry.lynx.forAll
+import com.kylecorry.lynx.forRandom
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
@@ -14,8 +14,8 @@ class UnitConversionPropertyTest {
 
     // Checks every pair of units. The tolerance grows with the value to allow for float rounding.
     private fun <U> roundTrips(units: List<U>, roundTrip: (value: Float, from: U, to: U) -> Float) {
-        verifyForAll(units, units) { from, to ->
-            checkProperty(20, generate = { edgeFloat(-1000f, 1000f) }) { value ->
+        forAll(units, units).holds { from, to ->
+            forRandom(20) { edgeFloat(-1000f, 1000f) }.holds { value ->
                 abs(roundTrip(value, from, to) - value) <= 1e-3f + abs(value) * 1e-5f
             }
             true

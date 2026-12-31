@@ -1,9 +1,9 @@
 package com.kylecorry.sol.science.oceanography
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeDouble
 import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.edgeLong
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.science.oceanography.waterlevel.GapWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.HarmonicWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.LunitidalWaterLevelCalculator
@@ -66,7 +66,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `rule of twelfths levels start and end on the tides`() {
-        checkProperty(300, generate = { tides() }) { (first, second) ->
+        forRandom(300) { tides() }.holds { (first, second) ->
             val levels = ruleOfTwelfthsLevels(first, second)
             isAt(levels.first(), first) && isAt(levels.last(), second)
         }
@@ -74,7 +74,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `rule of twelfths levels only move towards the second tide`() {
-        checkProperty(300, generate = { tides() }) { (first, second) ->
+        forRandom(300) { tides() }.holds { (first, second) ->
             ruleOfTwelfthsLevels(first, second)
                 .zipWithNext { a, b -> if (first.isHigh) a - b else b - a }
                 .all { it >= -1e-4f }
@@ -83,7 +83,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `gap levels start and end on the tides`() {
-        checkProperty(300, generate = { tides() to edgeFloat(0.1f, 1f) }) { (tides, frequency) ->
+        forRandom(300) { tides() to edgeFloat(0.1f, 1f) }.holds { (tides, frequency) ->
             val (first, second) = tides
             val calculator = GapWaterLevelCalculator(first, second, frequency)
             isAt(calculator.calculate(first.time), first) && isAt(calculator.calculate(second.time), second)
@@ -93,7 +93,7 @@ class WaterLevelPropertyTest {
     // Checked every 10 minutes
     @Test
     fun `gap levels stay between the tides`() {
-        checkProperty(300, generate = { tides() to edgeFloat(0.1f, 1f) }) { (tides, frequency) ->
+        forRandom(300) { tides() to edgeFloat(0.1f, 1f) }.holds { (tides, frequency) ->
             val (first, second) = tides
             val heights = listOf(checkNotNull(first.height), checkNotNull(second.height))
             val range = heights.min() - 1e-2f..heights.max() + 1e-2f
@@ -105,7 +105,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `bulk harmonic levels match single levels`() {
-        checkProperty(30, generate = { harmonics() }) { (harmonics, start, step) ->
+        forRandom(30) { harmonics() }.holds { (harmonics, start, step) ->
             val levels = HarmonicWaterLevelCalculator(harmonics).calculate(start, step, 100)
             val single = HarmonicWaterLevelCalculator(harmonics)
             levels.indices.all { abs(levels[it] - single.calculate(start.plus(step.multipliedBy(it.toLong())))) < 1e-2f }
@@ -114,7 +114,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `lunitidal levels do not depend on what was calculated before`() {
-        checkProperty(60, generate = { lunitidal() }) { (location, interval, times) ->
+        forRandom(60) { lunitidal() }.holds { (location, interval, times) ->
             val calculator = LunitidalWaterLevelCalculator(interval, location)
             times.all {
                 abs(calculator.calculate(it) - LunitidalWaterLevelCalculator(interval, location).calculate(it)) < 1e-2f

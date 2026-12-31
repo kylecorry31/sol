@@ -1,8 +1,8 @@
 package com.kylecorry.sol.math.interpolation
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.edgeInt
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.Vector2
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -23,7 +23,7 @@ class InterpolationPropertyTest {
     // Newton interpolation is unstable with many points, so it is only checked with up to 4
     @Test
     fun `interpolators pass through their points`() {
-        checkProperty(300, generate = { points(2) to nextInt(1, 4) }) { (points, order) ->
+        forRandom(300) { points(2) to nextInt(1, 4) }.holds { (points, order) ->
             val interpolators = listOfNotNull(
                 LinearInterpolator(points),
                 LocalNewtonInterpolator(points, order.coerceAtMost(points.size - 1)),
@@ -37,9 +37,9 @@ class InterpolationPropertyTest {
 
     @Test
     fun `interpolators reproduce a line`() {
-        checkProperty(300, generate = {
+        forRandom(300) {
             Triple(points(3), nextInt(-3, 4) to nextInt(-3, 4), edgeFloat(-15f, 15f))
-        }) { (points, line, x) ->
+        }.holds { (points, line, x) ->
             val onLine = points.map { Vector2(it.x, line.first * it.x + line.second) }.sortedBy { it.x }
             val expected = line.first * x + line.second
             listOf(LinearInterpolator(onLine), LocalNewtonInterpolator(onLine, 2))
@@ -50,10 +50,10 @@ class InterpolationPropertyTest {
     // The same range is checked as whole numbers, and as hundredths, which aren't exact in binary
     @Test
     fun `every multiple in the range is returned`() {
-        checkProperty(300, generate = {
+        forRandom(300) {
             val multiple = listOf(1, 2, 5, 25).random(this)
             Triple(edgeInt(-200..200), edgeInt(-200..200), multiple)
-        }) { (start, end, multiple) ->
+        }.holds { (start, end, multiple) ->
             val expected = (start..end).filter { it % multiple == 0 }
             val doubles = Interpolation.getMultiplesBetween(start / 100.0, end / 100.0, multiple / 100.0)
             val floats = Interpolation.getMultiplesBetween(start / 100f, end / 100f, multiple / 100f)

@@ -1,8 +1,8 @@
 package com.kylecorry.sol.science.astronomy.stars
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.edgeLong
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.science.astronomy.Astronomy
 import com.kylecorry.sol.science.astronomy.units.CelestialObservation
 import com.kylecorry.sol.tests.coordinate
@@ -46,7 +46,7 @@ class PlateSolverPropertyTest {
     // solve, so few are checked, which keeps the nightly run within its time limit.
     @Test
     fun `a compass error does not change which stars are identified`() {
-        checkProperty(5, generate = { sky() }) { sky ->
+        forRandom(5) { sky() }.holds { sky ->
             sky.stars.size < 5 || Astronomy.plateSolve(sky.readings, sky.time, sky.location)
                 .map { it.reading to it.star } == sky.readings.zip(sky.stars.map { it.first })
         }

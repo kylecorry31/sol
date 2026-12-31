@@ -1,9 +1,9 @@
 package com.kylecorry.sol.science.geology
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeDouble
 import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.edgeInt
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.tests.coordinate
 import com.kylecorry.sol.units.Bearing
 import com.kylecorry.sol.units.Coordinate
@@ -53,7 +53,7 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `bounds contain the points they were made from`() {
-        checkProperty(300, generate = { points() }) { points ->
+        forRandom(300) { points() }.holds { points ->
             val bounds = CoordinateBounds.from(points)
             points.all { bounds.contains(it) }
         }
@@ -61,7 +61,7 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `bounds contain their center`() {
-        checkProperty(300, generate = { points() }) { points ->
+        forRandom(300) { points() }.holds { points ->
             val bounds = CoordinateBounds.from(points)
             bounds.contains(bounds.center)
         }
@@ -69,7 +69,7 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `grown bounds still contain the points`() {
-        checkProperty(300, generate = { points() to edgeFloat(0f, 2f) }) { (points, percent) ->
+        forRandom(300) { points() to edgeFloat(0f, 2f) }.holds { (points, percent) ->
             val grown = CoordinateBounds.from(points).grow(percent)
             points.all { grown.contains(it) }
         }
@@ -77,28 +77,28 @@ class CoordinateBoundsPropertyTest {
 
     @Test
     fun `bounds intersection is symmetric`() {
-        checkProperty(300, generate = { box() to box() }) { (a, b) ->
+        forRandom(300) { box() to box() }.holds { (a, b) ->
             a.intersects(b) == b.intersects(a)
         }
     }
 
     @Test
     fun `bounds that share a location intersect`() {
-        checkProperty(300, generate = { box() to box() }) { (a, b) ->
+        forRandom(300) { box() to box() }.holds { (a, b) ->
             locationsIn(a).none { b.contains(it) } || a.intersects(b)
         }
     }
 
     @Test
     fun `bounds contain other bounds exactly when they contain all of their locations`() {
-        checkProperty(1000, generate = { box() to box() }) { (a, b) ->
+        forRandom(1000) { box() to box() }.holds { (a, b) ->
             a.contains(b) == locationsIn(b).all { a.contains(it) }
         }
     }
 
     @Test
     fun `the bounds of a geofence contain every location inside it`() {
-        checkProperty(2000, generate = { fence() }) { (geofence, location) ->
+        forRandom(2000) { fence() }.holds { (geofence, location) ->
             !geofence.contains(location) || CoordinateBounds.from(geofence).contains(location)
         }
     }

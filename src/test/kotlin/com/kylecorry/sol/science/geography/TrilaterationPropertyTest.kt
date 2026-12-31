@@ -1,7 +1,7 @@
 package com.kylecorry.sol.science.geography
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeDouble
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.science.geology.Geofence
 import com.kylecorry.sol.tests.coordinate
 import com.kylecorry.sol.units.Bearing
@@ -40,7 +40,7 @@ class TrilaterationPropertyTest {
     // The answer must be within 5% of the spread of the points
     @Test
     fun `trilateration finds the point the distances were measured from`() {
-        checkProperty(500, generate = { case() }) { case ->
+        forRandom(500) { case() }.holds { case ->
             val result = Geography.trilaterate(case.readings).locations.singleOrNull()
             result != null && result.degreesBetween(case.location) <= case.spread * 0.05
         }

@@ -1,11 +1,10 @@
 package com.kylecorry.sol.math
 
-import com.kylecorry.lynx.checkProperty
-import com.kylecorry.lynx.checkStateMachine
 import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.edgeInt
-import com.kylecorry.lynx.verifyForAll
-import com.kylecorry.lynx.verifyStateMachine
+import com.kylecorry.lynx.forAll
+import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.system
 import com.kylecorry.sol.math.filters.MedianFilter
 import com.kylecorry.sol.math.filters.RDPFilter
 import com.kylecorry.sol.math.geometry.SpatialGrid
@@ -82,52 +81,52 @@ class CollectionPropertyTest {
 
     @Test
     fun `a ring buffer keeps the most recent values`() {
-        verifyForAll(0..5) { capacity ->
-            checkStateMachine(
-                iterations = 10,
-                model = { ArrayDeque<Int>() },
-                system = { RingBuffer<Int>(capacity) },
-                generate = { if (nextInt(10) == 0) null else edgeInt() }
-            ) { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
+        forAll(0..5).holds { capacity ->
+            system { RingBuffer<Int>(capacity) }
+                .behavesLike { ArrayDeque<Int>() }
+                .forRandomSequences(
+                    iterations = 10,
+                    of = { if (nextInt(10) == 0) null else edgeInt() }
+                ) { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
             true
         }
     }
 
     @Test
     fun `a ring buffer keeps the most recent values of every short sequence`() {
-        verifyForAll(0..3) { capacity ->
-            verifyStateMachine(
-                depth = 7,
-                model = { ArrayDeque<Int>() },
-                system = { RingBuffer<Int>(capacity) },
-                operations = { listOf(1, 2, null) }
-            ) { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
+        forAll(0..3).holds { capacity ->
+            system { RingBuffer<Int>(capacity) }
+                .behavesLike { ArrayDeque<Int>() }
+                .forAllSequences(
+                    upTo = 7,
+                    of = { listOf(1, 2, null) }
+                ) { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
             true
         }
     }
 
     @Test
     fun `the median filter returns the median of its window`() {
-        verifyForAll(1..6) { size ->
-            checkStateMachine(
-                iterations = 10,
-                model = { mutableListOf<Float>() },
-                system = { MedianFilter(size) },
-                generate = { edgeInt(-20..20).toFloat() }
-            ) { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
+        forAll(1..6).holds { size ->
+            system { MedianFilter(size) }
+                .behavesLike { mutableListOf<Float>() }
+                .forRandomSequences(
+                    iterations = 10,
+                    of = { edgeInt(-20..20).toFloat() }
+                ) { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
             true
         }
     }
 
     @Test
     fun `the median filter returns the median of every short sequence`() {
-        verifyForAll(1..4) { size ->
-            verifyStateMachine(
-                depth = 6,
-                model = { mutableListOf<Float>() },
-                system = { MedianFilter(size) },
-                operations = { listOf(-1f, 0f, 1f) }
-            ) { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
+        forAll(1..4).holds { size ->
+            system { MedianFilter(size) }
+                .behavesLike { mutableListOf<Float>() }
+                .forAllSequences(
+                    upTo = 6,
+                    of = { listOf(-1f, 0f, 1f) }
+                ) { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
             true
         }
     }
@@ -138,7 +137,7 @@ class CollectionPropertyTest {
         val ranges = ranges(6)
         val covers = listOf(emptyList<Range<Int>>()) + ranges.map { listOf(it) } +
             ranges.flatMap { a -> ranges.filter { it.start >= a.end }.map { listOf(a, it) } }
-        verifyForAll(ranges, covers) { range, cover ->
+        forAll(ranges, covers).holds { range, cover ->
             val gaps = range.getGaps(cover)
             (0..<6).all { unit ->
                 val inside = unit >= range.start && unit < range.end
@@ -150,7 +149,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a range intersection contains exactly the common values`() {
-        verifyForAll(ranges(5), ranges(5)) { a, b ->
+        forAll(ranges(5), ranges(5)).holds { a, b ->
             val common = (0..5).filter { it in a && it in b }
             val intersection = a.intersection(b)
             common == (0..5).filter { intersection != null && it in intersection }
@@ -159,14 +158,14 @@ class CollectionPropertyTest {
 
     @Test
     fun `reordering can be inverted`() {
-        checkProperty(50, generate = { reorder() }) { (data, indices) ->
+        forRandom(50) { reorder() }.holds { (data, indices) ->
             Lists.reorder(Lists.reorder(data, indices), indices, inverse = true) == data
         }
     }
 
     @Test
     fun `reordering by the sort indices sorts the list`() {
-        checkProperty(50, generate = { reorder() }) { (data, _) ->
+        forRandom(50) { reorder() }.holds { (data, _) ->
             Lists.reorder(data, Lists.sortIndices(data)) == data.sorted() &&
                 Lists.reorder(data, Lists.sortIndicesDescending(data)) == data.sortedDescending()
         }
@@ -174,14 +173,14 @@ class CollectionPropertyTest {
 
     @Test
     fun `binary search finds the first match`() {
-        verifyForAll((0..20).flatMap { count -> (0..count).map { count to it } }) { (count, first) ->
+        forAll((0..20).flatMap { count -> (0..count).map { count to it } }).holds { (count, first) ->
             Lists.binarySearch(count) { it >= first } == first
         }
     }
 
     @Test
     fun `a spatial grid returns every nearby point`() {
-        checkProperty(100, generate = { search() }) { search ->
+        forRandom(100) { search() }.holds { search ->
             val candidates = SpatialGrid(search.points, search.cellSize).getCandidates(search.query)
             candidates.containsAll(search.points.indices.filter { search.isNearby(search.points[it]) })
         }
@@ -189,7 +188,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a spatial grid returns each point at most once`() {
-        checkProperty(100, generate = { search() }) { search ->
+        forRandom(100) { search() }.holds { search ->
             val candidates = SpatialGrid(search.points, search.cellSize).getCandidates(search.query)
             candidates.toSet().size == candidates.size
         }
@@ -197,7 +196,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a simplified path keeps its endpoints`() {
-        checkProperty(50, generate = { path() }) { path ->
+        forRandom(50) { path() }.holds { path ->
             val result = path.simplified
             result.firstOrNull() == path.points.firstOrNull() && result.lastOrNull() == path.points.lastOrNull()
         }
@@ -205,7 +204,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a simplified path only removes points`() {
-        checkProperty(50, generate = { path() }) { path ->
+        forRandom(50) { path() }.holds { path ->
             val result = path.simplified
             result == path.points.filter { it in result }
         }
@@ -213,7 +212,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `removed points are within epsilon of the simplified path`() {
-        checkProperty(50, generate = { path() }) { path ->
+        forRandom(50) { path() }.holds { path ->
             path.simplified.zipWithNext().all { (a, b) ->
                 path.points.filter { it.first > a.first && it.first < b.first }
                     .all { abs(path.distance(it, a, b)) <= path.epsilon }

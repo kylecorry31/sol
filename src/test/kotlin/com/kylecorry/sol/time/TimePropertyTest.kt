@@ -1,8 +1,8 @@
 package com.kylecorry.sol.time
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeLong
-import com.kylecorry.lynx.verifyForAll
+import com.kylecorry.lynx.forAll
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.time.Time.roundNearestMinute
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -44,7 +44,7 @@ class TimePropertyTest {
 
     @Test
     fun `a zoned time rounds to the nearest multiple of minutes`() {
-        checkProperty(300, generate = { rounding() }) { (time, minutes) ->
+        forRandom(300) { rounding() }.holds { (time, minutes) ->
             val rounded = time.roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && rounded.second == 0 && isWithinHalf(time, rounded, minutes)
         }
@@ -52,7 +52,7 @@ class TimePropertyTest {
 
     @Test
     fun `a local time rounds to the nearest multiple of minutes`() {
-        checkProperty(300, generate = { rounding() }) { (time, minutes) ->
+        forRandom(300) { rounding() }.holds { (time, minutes) ->
             val rounded = time.toLocalDateTime().roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && isWithinHalf(time.toLocalDateTime(), rounded, minutes)
         }
@@ -60,7 +60,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings start and end on the ends of the range`() {
-        checkProperty(100, generate = { readings() }) { readings ->
+        forRandom(100) { readings() }.holds { readings ->
             val times = readings.times
             times.first() == readings.start.toInstant() && times.last() == readings.end.toInstant()
         }
@@ -68,7 +68,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings are in order and no more than a step apart`() {
-        checkProperty(100, generate = { readings() }) { readings ->
+        forRandom(100) { readings() }.holds { readings ->
             readings.times.zipWithNext().all { (a, b) -> a < b && Duration.between(a, b) <= readings.step }
         }
     }
@@ -76,7 +76,7 @@ class TimePropertyTest {
     // Transitions which do not change the daylight savings are not reported
     @Test
     fun `daylight savings transitions match the zone rules`() {
-        verifyForAll(zones, 1970..2040) { zone, year ->
+        forAll(zones, 1970..2040).holds { zone, year ->
             val start = ZonedDateTime.of(year, 1, 1, 0, 0, 0, 0, zone).toInstant()
             val expected = generateSequence(zone.rules.nextTransition(start)) { zone.rules.nextTransition(it.instant) }
                 .takeWhile { ZonedDateTime.ofInstant(it.instant, zone).year == year }

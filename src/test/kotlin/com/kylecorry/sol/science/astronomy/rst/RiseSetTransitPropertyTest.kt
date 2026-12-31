@@ -1,8 +1,8 @@
 package com.kylecorry.sol.science.astronomy.rst
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeDouble
 import com.kylecorry.lynx.edgeLong
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.science.astronomy.AstroUtils
 import com.kylecorry.sol.science.astronomy.RiseSetTransitTimes
 import com.kylecorry.sol.science.astronomy.locators.ICelestialLocator
@@ -132,7 +132,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `Newton's events match the altitude`() {
-        checkProperty(1000, generate = { case() }) {
+        forRandom(1000) { case() }.holds {
             eventsMatchTheAltitude(it, it.calculate(NewtonsRiseSetTransitTimeCalculator()), newtonsPrecision(it))
         }
     }
@@ -149,14 +149,14 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `search events match the altitude`() {
-        checkProperty(300, generate = { case() }) {
+        forRandom(300) { case() }.holds {
             eventsMatchTheAltitude(it, it.calculate(SearchRiseSetTransitTimeCalculator()), searchPrecision)
         }
     }
 
     @Test
     fun `robust events match the altitude`() {
-        checkProperty(300, generate = { case() }) {
+        forRandom(300) { case() }.holds {
             eventsMatchTheAltitude(it, it.calculate(RobustRiseSetTransitTimeCalculator()), robustPrecision(it))
         }
     }
@@ -165,7 +165,7 @@ class RiseSetTransitPropertyTest {
     // differs by a few minutes for the moon
     @Test
     fun `calculators agree on the event times`() {
-        checkProperty(300, generate = { case() }) {
+        forRandom(300) { case() }.holds {
             val newtons = it.calculate(NewtonsRiseSetTransitTimeCalculator())
             val search = it.calculate(SearchRiseSetTransitTimeCalculator())
             isClose(newtons.rise, search.rise, 5) && isClose(newtons.transit, search.transit, 15) &&
@@ -175,7 +175,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `a rise is reported when it crosses above the horizon`() {
-        checkProperty(300, generate = { case() }) { case ->
+        forRandom(300) { case() }.holds { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val rises = altitudes(case).zipWithNext().any { (a, b) -> a < -0.5 && b > 0.5 || a < 0 && b >= 0 }
             !rises || times.rise != null
@@ -184,7 +184,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `a set is reported when it crosses below the horizon`() {
-        checkProperty(300, generate = { case() }) { case ->
+        forRandom(300) { case() }.holds { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val sets = altitudes(case).zipWithNext().any { (a, b) -> a >= 0 && b < 0 }
             !sets || times.set != null
@@ -194,7 +194,7 @@ class RiseSetTransitPropertyTest {
     // Only peaks clearly above the horizon are checked
     @Test
     fun `a transit is reported when it peaks above the horizon`() {
-        checkProperty(300, generate = { case() }) { case ->
+        forRandom(300) { case() }.holds { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val peaks = altitudes(case).windowed(3).any { (a, b, c) -> b > 0.5 && b > a && b > c }
             !peaks || times.transit != null

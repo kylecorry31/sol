@@ -1,7 +1,7 @@
 package com.kylecorry.sol.math.geometry
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeInt
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.Vector2
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -41,21 +41,21 @@ class PolygonPropertyTest {
     // Floats 100,000 from the origin are only precise to about 0.01
     @Test
     fun `moving a polygon moves its centroid with it`() {
-        checkProperty(1000, generate = { triangle() }) { triangle ->
+        forRandom(1000) { triangle() }.holds { triangle ->
             isNear(triangle.moved.centroid(), triangle.atOrigin.centroid() + triangle.offset, 0.02f)
         }
     }
 
     @Test
     fun `moving a polygon does not change its area`() {
-        checkProperty(1000, generate = { triangle() }) { triangle ->
+        forRandom(1000) { triangle() }.holds { triangle ->
             triangle.moved.area() == triangle.atOrigin.area()
         }
     }
 
     @Test
     fun `a polygon contains the middle of each of its sides`() {
-        checkProperty(1000, generate = { evenTriangle() }) { polygon ->
+        forRandom(1000) { evenTriangle() }.holds { polygon ->
             polygon.edges.all {
                 Geometry.contains(polygon, Vector2((it.start.x + it.end.x) / 2, (it.start.y + it.end.y) / 2))
             }

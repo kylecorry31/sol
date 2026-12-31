@@ -1,7 +1,7 @@
 package com.kylecorry.sol.math.optimization
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeInt
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.Range
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
@@ -46,21 +46,21 @@ class ExtremaFinderPropertyTest {
 
     @Test
     fun `highs and lows of a list alternate`() {
-        checkProperty(1000, generate = { signal() }) { alternate(it.fromList()) }
+        forRandom(1000) { signal() }.holds { alternate(it.fromList()) }
     }
 
     @Test
     fun `each extremum of a list is the furthest value since the one before it`() {
-        checkProperty(1000, generate = { signal() }) { areFurthestSincePrevious(it, it.fromList()) }
+        forRandom(1000) { signal() }.holds { areFurthestSincePrevious(it, it.fromList()) }
     }
 
     @Test
     fun `highs and lows of a function alternate`() {
-        checkProperty(1000, generate = { signal() }) { alternate(it.fromFunction()) }
+        forRandom(1000) { signal() }.holds { alternate(it.fromFunction()) }
     }
 
     @Test
     fun `each extremum of a function is the furthest value since the one before it`() {
-        checkProperty(1000, generate = { signal() }) { areFurthestSincePrevious(it, it.fromFunction()) }
+        forRandom(1000) { signal() }.holds { areFurthestSincePrevious(it, it.fromFunction()) }
     }
 }

@@ -1,7 +1,7 @@
 package com.kylecorry.sol.math.filters
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeInt
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.Vector2
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -36,14 +36,14 @@ class LoessFilterPropertyTest {
     // slope, which can leave the line. Those lines are not checked.
     @Test
     fun `robustness iterations do not move points which are already on a line`() {
-        checkProperty(3000, generate = { line(1000) }) { line ->
+        forRandom(3000) { line(1000) }.holds { line ->
             !matches(smooth2D(line, 0), line.points) || matches(smooth2D(line, 2), line.points)
         }
     }
 
     @Test
     fun `smoothing points on a line leaves them on the line`() {
-        checkProperty(1000, generate = { line(1000) }) { line ->
+        forRandom(1000) { line(1000) }.holds { line ->
             val smoothed = LoessFilter(line.span).filter(line.xs.map { listOf(it) }, line.points.map { it.y })
             matches(smoothed, line.points)
         }

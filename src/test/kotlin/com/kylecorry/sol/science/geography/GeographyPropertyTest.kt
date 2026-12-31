@@ -1,9 +1,9 @@
 package com.kylecorry.sol.science.geography
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeDouble
 import com.kylecorry.lynx.edgeFloat
-import com.kylecorry.lynx.verifyForAll
+import com.kylecorry.lynx.forAll
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.science.geography.formatting.DecimalDegreesCoordinateFormat
 import com.kylecorry.sol.science.geography.formatting.DegreesDecimalMinutesCoordinateFormat
@@ -53,7 +53,7 @@ class GeographyPropertyTest {
             DegreesDecimalMinutesCoordinateFormat() to 1e-5,
             DegreesMinutesSecondsCoordinateFormat() to 3e-5
         )
-        checkProperty(300, generate = { coordinate() }) { location ->
+        forRandom(300) { coordinate() }.holds { location ->
             formats.all { (format, tolerance) ->
                 isNear(location, format.parse(format.toString(location)), tolerance)
             }
@@ -64,7 +64,7 @@ class GeographyPropertyTest {
     @Test
     fun `grid formats can be parsed`() {
         val formats = listOf(UTMCoordinateFormat(), MGRSCoordinateFormat(), USNGCoordinateFormat())
-        checkProperty(300, generate = { coordinate() }) { location ->
+        forRandom(300) { coordinate() }.holds { location ->
             formats.all { format ->
                 isNear(location, format.parse(format.toString(location)), 5e-5)
             }
@@ -80,7 +80,7 @@ class GeographyPropertyTest {
         } + listOf(56, 60, 63).flatMap { lat ->
             listOf(-1e-7, -4e-6).map { Coordinate(lat.toDouble(), 3 + it) }
         }
-        verifyForAll(edges) { location ->
+        forAll(edges).holds { location ->
             isNear(location, format.parse(format.toString(location)), 5e-5)
         }
     }
@@ -88,9 +88,9 @@ class GeographyPropertyTest {
     @Test
     fun `OSGB can be parsed in Great Britain`() {
         val format = OSGBCoordinateFormat()
-        checkProperty(100, generate = {
+        forRandom(100) {
             Coordinate(edgeDouble(50.5, 58.0), edgeDouble(-5.0, 1.0))
-        }) { location ->
+        }.holds { location ->
             isNear(location, format.parse(format.toString(location)), 2e-4)
         }
     }
@@ -110,7 +110,7 @@ class GeographyPropertyTest {
 
     @Test
     fun `the cylindrical equidistant projection can be inverted`() {
-        checkProperty(300, generate = { view() }) { view ->
+        forRandom(300) { view() }.holds { view ->
             val projection = CylindricalEquidistantProjection(view.scale)
             isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
         }
@@ -118,7 +118,7 @@ class GeographyPropertyTest {
 
     @Test
     fun `the Mercator projection can be inverted`() {
-        checkProperty(300, generate = { view() }) { view ->
+        forRandom(300) { view() }.holds { view ->
             val projection = MercatorProjection(view.scale)
             isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
         }
@@ -127,7 +127,7 @@ class GeographyPropertyTest {
     // Locations more than 80 degrees from the center are too close to the edge of the globe to check
     @Test
     fun `the orthographic projection can be inverted`() {
-        checkProperty(300, generate = { view() }) { view ->
+        forRandom(300) { view() }.holds { view ->
             val projection = OrthographicProjection(view.center, Vector2(100f, 200f), view.scale.toDouble())
             view.center.degreesBetween(view.location) >= 80 ||
                 isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 0.1)
@@ -136,7 +136,7 @@ class GeographyPropertyTest {
 
     @Test
     fun `the azimuthal equidistant projection can be inverted`() {
-        checkProperty(200, generate = { nearby() }) { (center, location, isYFlipped) ->
+        forRandom(200) { nearby() }.holds { (center, location, isYFlipped) ->
             val projection = AzimuthalEquidistantProjection(center, Vector2(5f, 10f), 0.01f, isYFlipped)
             isNear(location, projection.toCoordinate(projection.toPixels(location)), 0.02)
         }

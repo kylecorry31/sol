@@ -1,7 +1,7 @@
 package com.kylecorry.sol.math.algebra
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeFloat
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.Vector
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -46,7 +46,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the solution of a linear system is the values it was made from`() {
-        checkProperty(100, generate = { system() }) { system ->
+        forRandom(100) { system() }.holds { system ->
             val solved = LinearAlgebra.solveLinear(system.matrix, Vector(system.b.toFloatArray()))
             system.x.indices.all { abs(solved[it] - system.x[it]) < 1e-2f }
         }
@@ -54,7 +54,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `a matrix times its inverse is the identity`() {
-        checkProperty(50, generate = { matrix(nextInt(1, 6)) }) { a ->
+        forRandom(50) { matrix(nextInt(1, 6)) }.holds { a ->
             val matrix = Matrix.create(a.map { it.toFloatArray() }.toTypedArray())
             val product = LinearAlgebra.dot(matrix, LinearAlgebra.inverse(matrix))
             a.indices.all { row ->
@@ -65,7 +65,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `decomposing a symmetric matrix gives its eigenvectors`() {
-        checkProperty(100, generate = { symmetricMatrix() }) { matrix ->
+        forRandom(100) { symmetricMatrix() }.holds { matrix ->
             val (values, vectors) = decompose(matrix)
             matrix.indices.all { i ->
                 matrix.indices.all { row ->
@@ -78,7 +78,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the eigenvectors of a symmetric matrix are orthonormal`() {
-        checkProperty(100, generate = { symmetricMatrix() }) { matrix ->
+        forRandom(100) { symmetricMatrix() }.holds { matrix ->
             val vectors = decompose(matrix).second
             matrix.indices.all { i ->
                 matrix.indices.all { j ->

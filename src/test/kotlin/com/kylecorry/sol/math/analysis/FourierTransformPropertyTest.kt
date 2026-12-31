@@ -1,7 +1,7 @@
 package com.kylecorry.sol.math.analysis
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeFloat
+import com.kylecorry.lynx.forRandom
 import com.kylecorry.sol.math.ComplexNumber
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
@@ -29,7 +29,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the transform matches the definition`() {
-        checkProperty(200, generate = { signal(0..8) }) { signal ->
+        forRandom(200) { signal(0..8) }.holds { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             signal.indices.all { isTerm(signal, it, spectrum[it]) }
         }
@@ -37,7 +37,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the inverse transform returns the signal`() {
-        checkProperty(200, generate = { signal(0..8) }) { signal ->
+        forRandom(200) { signal(0..8) }.holds { signal ->
             val inverted = FastFourierTransform.ifft(FastFourierTransform.fft(signal))
             inverted.zip(signal).all { (a, b) -> abs(a - b) < 1e-3f }
         }
@@ -46,7 +46,7 @@ class FourierTransformPropertyTest {
     // The in place transform starts at 4 values, and leaves its output scaled by the size
     @Test
     fun `the in place inverse transform returns the signal`() {
-        checkProperty(200, generate = { signal(2..9) }) { signal ->
+        forRandom(200) { signal(2..9) }.holds { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             val transform = InPlaceFourierTransform.of(signal.size)
             val real = FloatArray(signal.size)

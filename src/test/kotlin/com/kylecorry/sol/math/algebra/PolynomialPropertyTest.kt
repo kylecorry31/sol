@@ -1,8 +1,8 @@
 package com.kylecorry.sol.math.algebra
 
-import com.kylecorry.lynx.checkProperty
 import com.kylecorry.lynx.edgeFloat
 import com.kylecorry.lynx.edgeInt
+import com.kylecorry.lynx.forRandom
 import org.junit.jupiter.api.Test
 import kotlin.math.pow
 import kotlin.random.Random
@@ -25,7 +25,7 @@ class PolynomialPropertyTest {
 
     @Test
     fun `a polynomial can be parsed from its string`() {
-        checkProperty(2000, generate = { polynomial() }) { polynomial ->
+        forRandom(2000) { polynomial() }.holds { polynomial ->
             Polynomial.of(polynomial.toString()) == polynomial
         }
     }
