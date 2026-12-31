@@ -1,7 +1,8 @@
 package com.kylecorry.sol.science.geography
 
-import com.kylecorry.lynx.edgeDouble
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseDouble
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.science.geology.Geofence
 import com.kylecorry.sol.tests.coordinate
 import com.kylecorry.sol.units.Bearing
@@ -31,8 +32,8 @@ class TrilaterationPropertyTest {
         val spread = listOf(0.01, 1.0).random(this)
         val location = coordinate(maxLatitude = 80.0)
         val points = listOf(0.0, 120.0, 240.0).map {
-            val bearing = Bearing.from((it + edgeDouble(-30.0, 30.0)).toFloat())
-            location.plus(edgeDouble(0.3, 1.0) * spread * METERS_PER_DEGREE, bearing)
+            val bearing = Bearing.from((it + edgeCaseDouble(-30.0, 30.0)).toFloat())
+            location.plus(edgeCaseDouble(0.3, 1.0) * spread * METERS_PER_DEGREE, bearing)
         }
         return Case(location, points, spread)
     }
@@ -40,7 +41,7 @@ class TrilaterationPropertyTest {
     // The answer must be within 5% of the spread of the points
     @Test
     fun `trilateration finds the point the distances were measured from`() {
-        forRandom(500) { case() }.holds { case ->
+        checkThat(everySample(500) { case() }).satisfies { case ->
             val result = Geography.trilaterate(case.readings).locations.singleOrNull()
             result != null && result.degreesBetween(case.location) <= case.spread * 0.05
         }

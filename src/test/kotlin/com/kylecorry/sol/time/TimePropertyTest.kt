@@ -1,8 +1,9 @@
 package com.kylecorry.sol.time
 
-import com.kylecorry.lynx.edgeLong
-import com.kylecorry.lynx.forAll
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseLong
+import com.kylecorry.lynx.everyPair
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.time.Time.roundNearestMinute
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -29,14 +30,14 @@ class TimePropertyTest {
     ).map { ZoneId.of(it) }
 
     private fun Random.time(): ZonedDateTime {
-        val seconds = edgeLong(0L..2_000_000_000)
+        val seconds = edgeCaseLong(0L..2_000_000_000)
         return ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), zones.random(this))
     }
 
     private fun Random.rounding() = time() to listOf(1, 2, 5, 10, 15, 30).random(this)
 
     private fun Random.readings() =
-        Readings(time(), Duration.ofMinutes(edgeLong(0L..3000)), Duration.ofMinutes(edgeLong(1L..200)))
+        Readings(time(), Duration.ofMinutes(edgeCaseLong(0L..3000)), Duration.ofMinutes(edgeCaseLong(1L..200)))
 
     private fun isWithinHalf(a: Temporal, b: Temporal, minutes: Int): Boolean {
         return Duration.between(a, b).abs() <= Duration.ofSeconds(minutes * 30L)
@@ -44,7 +45,7 @@ class TimePropertyTest {
 
     @Test
     fun `a zoned time rounds to the nearest multiple of minutes`() {
-        forRandom(300) { rounding() }.holds { (time, minutes) ->
+        checkThat(everySample(300) { rounding() }).satisfies { (time, minutes) ->
             val rounded = time.roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && rounded.second == 0 && isWithinHalf(time, rounded, minutes)
         }
@@ -52,7 +53,7 @@ class TimePropertyTest {
 
     @Test
     fun `a local time rounds to the nearest multiple of minutes`() {
-        forRandom(300) { rounding() }.holds { (time, minutes) ->
+        checkThat(everySample(300) { rounding() }).satisfies { (time, minutes) ->
             val rounded = time.toLocalDateTime().roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && isWithinHalf(time.toLocalDateTime(), rounded, minutes)
         }
@@ -60,7 +61,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings start and end on the ends of the range`() {
-        forRandom(100) { readings() }.holds { readings ->
+        checkThat(everySample(100) { readings() }).satisfies { readings ->
             val times = readings.times
             times.first() == readings.start.toInstant() && times.last() == readings.end.toInstant()
         }
@@ -68,7 +69,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings are in order and no more than a step apart`() {
-        forRandom(100) { readings() }.holds { readings ->
+        checkThat(everySample(100) { readings() }).satisfies { readings ->
             readings.times.zipWithNext().all { (a, b) -> a < b && Duration.between(a, b) <= readings.step }
         }
     }
@@ -76,7 +77,7 @@ class TimePropertyTest {
     // Transitions which do not change the daylight savings are not reported
     @Test
     fun `daylight savings transitions match the zone rules`() {
-        forAll(zones, 1970..2040).holds { zone, year ->
+        checkThat(everyPair(zones, 1970..2040)).satisfies { zone, year ->
             val start = ZonedDateTime.of(year, 1, 1, 0, 0, 0, 0, zone).toInstant()
             val expected = generateSequence(zone.rules.nextTransition(start)) { zone.rules.nextTransition(it.instant) }
                 .takeWhile { ZonedDateTime.ofInstant(it.instant, zone).year == year }

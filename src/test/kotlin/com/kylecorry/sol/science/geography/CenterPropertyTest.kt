@@ -1,8 +1,9 @@
 package com.kylecorry.sol.science.geography
 
-import com.kylecorry.lynx.edgeDouble
-import com.kylecorry.lynx.edgeInt
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseDouble
+import com.kylecorry.lynx.edgeCaseInt
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.tests.coordinate
 import com.kylecorry.sol.units.Bearing
 import com.kylecorry.sol.units.Coordinate
@@ -21,15 +22,15 @@ class CenterPropertyTest {
     // The radius is under a quarter of the way around the Earth, beyond which a group has no meaningful center
     private fun Random.cluster(): Cluster {
         val middle = coordinate()
-        val radius = edgeDouble(1.0, 80.0)
-        val points = List(edgeInt(1..8)) {
-            val distance = edgeDouble(0.0, radius) * METERS_PER_DEGREE
-            middle.plus(distance, Bearing.from(edgeDouble(0.0, 360.0).toFloat()))
+        val radius = edgeCaseDouble(1.0, 80.0)
+        val points = List(edgeCaseInt(1..8)) {
+            val distance = edgeCaseDouble(0.0, radius) * METERS_PER_DEGREE
+            middle.plus(distance, Bearing.from(edgeCaseDouble(0.0, 360.0).toFloat()))
         }
         return Cluster(middle, radius, points)
     }
 
-    private fun Random.turned() = cluster() to edgeDouble(-180.0, 180.0)
+    private fun Random.turned() = cluster() to edgeCaseDouble(-180.0, 180.0)
 
     private fun turn(location: Coordinate, degrees: Double) =
         Coordinate(location.latitude, location.longitude + degrees)
@@ -37,7 +38,7 @@ class CenterPropertyTest {
     // Allows for the float precision of the angle between them, about 0.03 degrees near zero
     @Test
     fun `the center is no farther from the middle of a group than its farthest location can be`() {
-        forRandom(1000) { cluster() }.holds { cluster ->
+        checkThat(everySample(1000) { cluster() }).satisfies { cluster ->
             val center = Geography.getCenter(cluster.points)
             center != null && center.degreesBetween(cluster.middle) <= cluster.radius + 0.05
         }
@@ -45,7 +46,7 @@ class CenterPropertyTest {
 
     @Test
     fun `turning locations around the Earth turns their center with them`() {
-        forRandom(1000) { turned() }.holds { (cluster, degrees) ->
+        checkThat(everySample(1000) { turned() }).satisfies { (cluster, degrees) ->
             val center = checkNotNull(Geography.getCenter(cluster.points))
             val moved = checkNotNull(Geography.getCenter(cluster.points.map { turn(it, degrees) }))
             moved.degreesBetween(turn(center, degrees)) <= 0.05

@@ -1,7 +1,8 @@
 package com.kylecorry.sol.math.analysis
 
-import com.kylecorry.lynx.edgeFloat
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseFloat
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.math.ComplexNumber
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
@@ -17,7 +18,7 @@ import kotlin.random.Random
 class FourierTransformPropertyTest {
 
     private fun Random.signal(sizes: IntRange): List<Float> {
-        return List(1 shl nextInt(sizes.first, sizes.last + 1)) { edgeFloat(-10f, 10f) }
+        return List(1 shl nextInt(sizes.first, sizes.last + 1)) { edgeCaseFloat(-10f, 10f) }
     }
 
     // One term of the discrete Fourier transform, calculated from its definition
@@ -29,7 +30,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the transform matches the definition`() {
-        forRandom(200) { signal(0..8) }.holds { signal ->
+        checkThat(everySample(200) { signal(0..8) }).satisfies { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             signal.indices.all { isTerm(signal, it, spectrum[it]) }
         }
@@ -37,7 +38,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the inverse transform returns the signal`() {
-        forRandom(200) { signal(0..8) }.holds { signal ->
+        checkThat(everySample(200) { signal(0..8) }).satisfies { signal ->
             val inverted = FastFourierTransform.ifft(FastFourierTransform.fft(signal))
             inverted.zip(signal).all { (a, b) -> abs(a - b) < 1e-3f }
         }
@@ -46,7 +47,7 @@ class FourierTransformPropertyTest {
     // The in place transform starts at 4 values, and leaves its output scaled by the size
     @Test
     fun `the in place inverse transform returns the signal`() {
-        forRandom(200) { signal(2..9) }.holds { signal ->
+        checkThat(everySample(200) { signal(2..9) }).satisfies { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             val transform = InPlaceFourierTransform.of(signal.size)
             val real = FloatArray(signal.size)

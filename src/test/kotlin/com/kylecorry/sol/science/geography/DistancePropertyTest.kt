@@ -1,9 +1,10 @@
 package com.kylecorry.sol.science.geography
 
-import com.kylecorry.lynx.edgeDouble
-import com.kylecorry.lynx.edgeFloat
-import com.kylecorry.lynx.forAll
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseDouble
+import com.kylecorry.lynx.edgeCaseFloat
+import com.kylecorry.lynx.everyPair
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.tests.coordinate
 import com.kylecorry.sol.units.Bearing
 import com.kylecorry.sol.units.Coordinate
@@ -23,13 +24,13 @@ class DistancePropertyTest {
     }
 
     private fun Random.journey() =
-        Journey(coordinate(70.0), edgeDouble(100.0, 1_000_000.0), edgeFloat(0f, 360f))
+        Journey(coordinate(70.0), edgeCaseDouble(100.0, 1_000_000.0), edgeCaseFloat(0f, 360f))
 
     private fun Random.pair() = coordinate() to coordinate()
 
     @Test
     fun `travelling a distance then measuring it gives the same distance`() {
-        forRandom(500) { journey() }.holds { journey ->
+        checkThat(everySample(500) { journey() }).satisfies { journey ->
             val measured = journey.start.distanceTo(journey.end, false)
             abs(measured - journey.distance) <= 1 + journey.distance * 1e-6
         }
@@ -37,7 +38,7 @@ class DistancePropertyTest {
 
     @Test
     fun `travelling on a bearing then measuring it gives the same bearing`() {
-        forRandom(500) { journey() }.holds { journey ->
+        checkThat(everySample(500) { journey() }).satisfies { journey ->
             val direction = journey.start.bearingTo(journey.end, false).value
             abs((direction - journey.bearing).IEEErem(360f)) < 0.05f
         }
@@ -46,7 +47,7 @@ class DistancePropertyTest {
     @Test
     fun `antipodes are halfway around the sphere`() {
         val halfway = Coordinate(0.0, 0.0).distanceTo(Coordinate(0.0, 180.0), false)
-        forAll(-90..90, -180..0).holds { latitude, longitude ->
+        checkThat(everyPair(-90..90, -180..0)).satisfies { latitude, longitude ->
             val start = Coordinate(latitude.toDouble(), longitude.toDouble())
             val antipode = Coordinate(-latitude.toDouble(), longitude + 180.0)
             abs(start.distanceTo(antipode, false) - halfway) < 10
@@ -56,7 +57,7 @@ class DistancePropertyTest {
     // The sphere is within 0.6% of the ellipsoid
     @Test
     fun `ellipsoid and sphere distances agree`() {
-        forRandom(1000) { pair() }.holds { (a, b) ->
+        checkThat(everySample(1000) { pair() }).satisfies { (a, b) ->
             val sphere = a.distanceTo(b, false)
             abs(a.distanceTo(b) - sphere) <= 1 + sphere * 0.006f
         }
@@ -64,13 +65,13 @@ class DistancePropertyTest {
 
     @Test
     fun `distance is the same in both directions`() {
-        forRandom(1000) { pair() }.holds { (a, b) ->
+        checkThat(everySample(1000) { pair() }).satisfies { (a, b) ->
             abs(a.distanceTo(b) - b.distanceTo(a)) <= 1 + a.distanceTo(b, false) * 1e-6f
         }
     }
 
     @Test
     fun `a location is no distance from itself`() {
-        forRandom(1000) { coordinate() }.holds { it.distanceTo(it) == 0f }
+        checkThat(everySample(1000) { coordinate() }).satisfies { it.distanceTo(it) == 0f }
     }
 }

@@ -1,7 +1,8 @@
 package com.kylecorry.sol.math.optimization
 
-import com.kylecorry.lynx.edgeInt
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseInt
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.math.Range
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
@@ -25,7 +26,7 @@ class ExtremaFinderPropertyTest {
     }
 
     private fun Random.signal(): Signal {
-        return Signal(List(edgeInt(1..15)) { edgeInt(-5..5).toFloat() }, edgeInt(1..3))
+        return Signal(List(edgeCaseInt(1..15)) { edgeCaseInt(-5..5).toFloat() }, edgeCaseInt(1..3))
     }
 
     private fun alternate(extrema: List<Extremum>): Boolean {
@@ -46,21 +47,21 @@ class ExtremaFinderPropertyTest {
 
     @Test
     fun `highs and lows of a list alternate`() {
-        forRandom(1000) { signal() }.holds { alternate(it.fromList()) }
+        checkThat(everySample(1000) { signal() }).satisfies { alternate(it.fromList()) }
     }
 
     @Test
     fun `each extremum of a list is the furthest value since the one before it`() {
-        forRandom(1000) { signal() }.holds { areFurthestSincePrevious(it, it.fromList()) }
+        checkThat(everySample(1000) { signal() }).satisfies { areFurthestSincePrevious(it, it.fromList()) }
     }
 
     @Test
     fun `highs and lows of a function alternate`() {
-        forRandom(1000) { signal() }.holds { alternate(it.fromFunction()) }
+        checkThat(everySample(1000) { signal() }).satisfies { alternate(it.fromFunction()) }
     }
 
     @Test
     fun `each extremum of a function is the furthest value since the one before it`() {
-        forRandom(1000) { signal() }.holds { areFurthestSincePrevious(it, it.fromFunction()) }
+        checkThat(everySample(1000) { signal() }).satisfies { areFurthestSincePrevious(it, it.fromFunction()) }
     }
 }

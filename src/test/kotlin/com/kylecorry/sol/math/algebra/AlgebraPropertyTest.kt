@@ -1,7 +1,8 @@
 package com.kylecorry.sol.math.algebra
 
-import com.kylecorry.lynx.edgeInt
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseInt
+import com.kylecorry.lynx.everySample
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.random.Random
@@ -14,7 +15,7 @@ import kotlin.random.Random
 class AlgebraPropertyTest {
 
     private fun Random.coefficient(): Float {
-        return (if (nextBoolean()) edgeInt(-10..10) else edgeInt(-10_000..10_000)).toFloat()
+        return (if (nextBoolean()) edgeCaseInt(-10..10) else edgeCaseInt(-10_000..10_000)).toFloat()
     }
 
     private fun Random.equation() = QuadraticEquation(coefficient(), coefficient(), coefficient())
@@ -28,7 +29,7 @@ class AlgebraPropertyTest {
     // Equations without an x term have no roots to check
     @Test
     fun `both roots solve the equation`() {
-        forRandom(2000) { equation() }.holds { equation ->
+        checkThat(everySample(2000) { equation() }).satisfies { equation ->
             val roots = Algebra.solve(equation)
             (equation.a == 0f && equation.b == 0f) || roots == null ||
                 (solves(equation, roots.first) && solves(equation, roots.second))

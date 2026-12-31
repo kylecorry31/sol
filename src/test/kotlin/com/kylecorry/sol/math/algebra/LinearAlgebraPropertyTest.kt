@@ -1,7 +1,8 @@
 package com.kylecorry.sol.math.algebra
 
-import com.kylecorry.lynx.edgeFloat
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseFloat
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.math.Vector
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -22,7 +23,7 @@ class LinearAlgebraPropertyTest {
     private fun Random.matrix(size: Int): List<List<Float>> {
         return List(size) { row ->
             List(size) { column ->
-                val value = edgeFloat(-5f, 5f)
+                val value = edgeCaseFloat(-5f, 5f)
                 if (row == column) value + 30 else value
             }
         }
@@ -31,7 +32,7 @@ class LinearAlgebraPropertyTest {
     // The rows are shuffled so that solving requires pivoting
     private fun Random.system(): LinearSystem {
         val size = nextInt(1, 6)
-        return LinearSystem(matrix(size).shuffled(this), List(size) { edgeFloat(-10f, 10f) })
+        return LinearSystem(matrix(size).shuffled(this), List(size) { edgeCaseFloat(-10f, 10f) })
     }
 
     // Small integers produce repeated and zero eigenvalues
@@ -46,7 +47,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the solution of a linear system is the values it was made from`() {
-        forRandom(100) { system() }.holds { system ->
+        checkThat(everySample(100) { system() }).satisfies { system ->
             val solved = LinearAlgebra.solveLinear(system.matrix, Vector(system.b.toFloatArray()))
             system.x.indices.all { abs(solved[it] - system.x[it]) < 1e-2f }
         }
@@ -54,7 +55,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `a matrix times its inverse is the identity`() {
-        forRandom(50) { matrix(nextInt(1, 6)) }.holds { a ->
+        checkThat(everySample(50) { matrix(nextInt(1, 6)) }).satisfies { a ->
             val matrix = Matrix.create(a.map { it.toFloatArray() }.toTypedArray())
             val product = LinearAlgebra.dot(matrix, LinearAlgebra.inverse(matrix))
             a.indices.all { row ->
@@ -65,7 +66,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `decomposing a symmetric matrix gives its eigenvectors`() {
-        forRandom(100) { symmetricMatrix() }.holds { matrix ->
+        checkThat(everySample(100) { symmetricMatrix() }).satisfies { matrix ->
             val (values, vectors) = decompose(matrix)
             matrix.indices.all { i ->
                 matrix.indices.all { row ->
@@ -78,7 +79,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the eigenvectors of a symmetric matrix are orthonormal`() {
-        forRandom(100) { symmetricMatrix() }.holds { matrix ->
+        checkThat(everySample(100) { symmetricMatrix() }).satisfies { matrix ->
             val vectors = decompose(matrix).second
             matrix.indices.all { i ->
                 matrix.indices.all { j ->

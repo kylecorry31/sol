@@ -1,8 +1,9 @@
 package com.kylecorry.sol.science.astronomy.stars
 
-import com.kylecorry.lynx.edgeFloat
-import com.kylecorry.lynx.edgeLong
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseFloat
+import com.kylecorry.lynx.edgeCaseLong
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.science.astronomy.Astronomy
 import com.kylecorry.sol.science.astronomy.units.CelestialObservation
 import com.kylecorry.sol.tests.coordinate
@@ -38,15 +39,15 @@ class PlateSolverPropertyTest {
 
     private fun Random.sky(): Sky {
         val start = Instant.parse("2026-01-01T00:00:00Z")
-        val time = ZonedDateTime.ofInstant(start.plusSeconds(edgeLong(0L..365L * 24 * 3600)), ZoneOffset.UTC)
-        return Sky(coordinate(), time, edgeFloat(0f, 360f))
+        val time = ZonedDateTime.ofInstant(start.plusSeconds(edgeCaseLong(0L..365L * 24 * 3600)), ZoneOffset.UTC)
+        return Sky(coordinate(), time, edgeCaseFloat(0f, 360f))
     }
 
     // Skies with fewer than 5 bright stars are not checked, since too few match to be certain. Each sky is slow to
     // solve, so few are checked, which keeps the nightly run within its time limit.
     @Test
     fun `a compass error does not change which stars are identified`() {
-        forRandom(5) { sky() }.holds { sky ->
+        checkThat(everySample(5) { sky() }).satisfies { sky ->
             sky.stars.size < 5 || Astronomy.plateSolve(sky.readings, sky.time, sky.location)
                 .map { it.reading to it.star } == sky.readings.zip(sky.stars.map { it.first })
         }

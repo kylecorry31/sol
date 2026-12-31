@@ -67,7 +67,7 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.willowtreeapps.assertk:assertk-jvm:0.28.1")
-    testImplementation("com.github.kylecorry31:lynx:2.0.0")
+    testImplementation("com.github.kylecorry31:lynx:3.0.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

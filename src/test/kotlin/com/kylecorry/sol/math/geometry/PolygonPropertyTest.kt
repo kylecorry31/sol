@@ -1,7 +1,8 @@
 package com.kylecorry.sol.math.geometry
 
-import com.kylecorry.lynx.edgeInt
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseInt
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.math.Vector2
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
@@ -19,13 +20,13 @@ class PolygonPropertyTest {
     }
 
     private fun Random.corners(scale: Int): List<Vector2> {
-        return List(3) { Vector2((edgeInt(-10..10) * scale).toFloat(), (edgeInt(-10..10) * scale).toFloat()) }
+        return List(3) { Vector2((edgeCaseInt(-10..10) * scale).toFloat(), (edgeCaseInt(-10..10) * scale).toFloat()) }
     }
 
     // Triangles with no area have no meaningful centroid
     private fun Random.triangle(): Triangle {
         val corners = generateSequence { corners(1) }.first { Polygon(it).area() > 0 }
-        val offset = Vector2(edgeInt(-100_000..100_000).toFloat(), edgeInt(-100_000..100_000).toFloat())
+        val offset = Vector2(edgeCaseInt(-100_000..100_000).toFloat(), edgeCaseInt(-100_000..100_000).toFloat())
         return Triangle(corners, offset)
     }
 
@@ -41,21 +42,21 @@ class PolygonPropertyTest {
     // Floats 100,000 from the origin are only precise to about 0.01
     @Test
     fun `moving a polygon moves its centroid with it`() {
-        forRandom(1000) { triangle() }.holds { triangle ->
+        checkThat(everySample(1000) { triangle() }).satisfies { triangle ->
             isNear(triangle.moved.centroid(), triangle.atOrigin.centroid() + triangle.offset, 0.02f)
         }
     }
 
     @Test
     fun `moving a polygon does not change its area`() {
-        forRandom(1000) { triangle() }.holds { triangle ->
+        checkThat(everySample(1000) { triangle() }).satisfies { triangle ->
             triangle.moved.area() == triangle.atOrigin.area()
         }
     }
 
     @Test
     fun `a polygon contains the middle of each of its sides`() {
-        forRandom(1000) { evenTriangle() }.holds { polygon ->
+        checkThat(everySample(1000) { evenTriangle() }).satisfies { polygon ->
             polygon.edges.all {
                 Geometry.contains(polygon, Vector2((it.start.x + it.end.x) / 2, (it.start.y + it.end.y) / 2))
             }

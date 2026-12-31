@@ -1,8 +1,9 @@
 package com.kylecorry.sol.science.astronomy.rst
 
-import com.kylecorry.lynx.edgeDouble
-import com.kylecorry.lynx.edgeLong
-import com.kylecorry.lynx.forRandom
+import com.kylecorry.lynx.checkThat
+import com.kylecorry.lynx.edgeCaseDouble
+import com.kylecorry.lynx.edgeCaseLong
+import com.kylecorry.lynx.everySample
 import com.kylecorry.sol.science.astronomy.AstroUtils
 import com.kylecorry.sol.science.astronomy.RiseSetTransitTimes
 import com.kylecorry.sol.science.astronomy.locators.ICelestialLocator
@@ -47,8 +48,8 @@ class RiseSetTransitPropertyTest {
 
     // Locations are away from the polar circles
     private fun Random.case(): Case {
-        val location = Coordinate(edgeDouble(-55.0, 55.0), edgeDouble(-180.0, 180.0))
-        val date = LocalDate.of(1990, 1, 1).plusDays(edgeLong(0L..365L * 60))
+        val location = Coordinate(edgeCaseDouble(-55.0, 55.0), edgeCaseDouble(-180.0, 180.0))
+        val date = LocalDate.of(1990, 1, 1).plusDays(edgeCaseLong(0L..365L * 60))
             .atStartOfDay(Time.getApproximateTimeZone(location))
         return when (nextInt(3)) {
             0 -> Case("Sun", Sun(), listOf(-0.8333, -6.0, -12.0, -18.0).random(this), date, location)
@@ -132,7 +133,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `Newton's events match the altitude`() {
-        forRandom(1000) { case() }.holds {
+        checkThat(everySample(1000) { case() }).satisfies {
             eventsMatchTheAltitude(it, it.calculate(NewtonsRiseSetTransitTimeCalculator()), newtonsPrecision(it))
         }
     }
@@ -149,14 +150,14 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `search events match the altitude`() {
-        forRandom(300) { case() }.holds {
+        checkThat(everySample(300) { case() }).satisfies {
             eventsMatchTheAltitude(it, it.calculate(SearchRiseSetTransitTimeCalculator()), searchPrecision)
         }
     }
 
     @Test
     fun `robust events match the altitude`() {
-        forRandom(300) { case() }.holds {
+        checkThat(everySample(300) { case() }).satisfies {
             eventsMatchTheAltitude(it, it.calculate(RobustRiseSetTransitTimeCalculator()), robustPrecision(it))
         }
     }
@@ -165,7 +166,7 @@ class RiseSetTransitPropertyTest {
     // differs by a few minutes for the moon
     @Test
     fun `calculators agree on the event times`() {
-        forRandom(300) { case() }.holds {
+        checkThat(everySample(300) { case() }).satisfies {
             val newtons = it.calculate(NewtonsRiseSetTransitTimeCalculator())
             val search = it.calculate(SearchRiseSetTransitTimeCalculator())
             isClose(newtons.rise, search.rise, 5) && isClose(newtons.transit, search.transit, 15) &&
@@ -175,7 +176,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `a rise is reported when it crosses above the horizon`() {
-        forRandom(300) { case() }.holds { case ->
+        checkThat(everySample(300) { case() }).satisfies { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val rises = altitudes(case).zipWithNext().any { (a, b) -> a < -0.5 && b > 0.5 || a < 0 && b >= 0 }
             !rises || times.rise != null
@@ -184,7 +185,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `a set is reported when it crosses below the horizon`() {
-        forRandom(300) { case() }.holds { case ->
+        checkThat(everySample(300) { case() }).satisfies { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val sets = altitudes(case).zipWithNext().any { (a, b) -> a >= 0 && b < 0 }
             !sets || times.set != null
@@ -194,7 +195,7 @@ class RiseSetTransitPropertyTest {
     // Only peaks clearly above the horizon are checked
     @Test
     fun `a transit is reported when it peaks above the horizon`() {
-        forRandom(300) { case() }.holds { case ->
+        checkThat(everySample(300) { case() }).satisfies { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val peaks = altitudes(case).windowed(3).any { (a, b, c) -> b > 0.5 && b > a && b > c }
             !peaks || times.transit != null
