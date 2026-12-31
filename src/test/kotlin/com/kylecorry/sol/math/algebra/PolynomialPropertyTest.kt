@@ -1,12 +1,14 @@
 package com.kylecorry.sol.math.algebra
 
+import com.kylecorry.lynx.anyBoolean
+import com.kylecorry.lynx.anyFloat
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyList
+import com.kylecorry.lynx.anyValue
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseFloat
-import com.kylecorry.lynx.edgeCaseInt
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import org.junit.jupiter.api.Test
 import kotlin.math.pow
-import kotlin.random.Random
 
 /**
  * Writing polynomials as text and reading them back.
@@ -15,18 +17,19 @@ import kotlin.random.Random
 class PolynomialPropertyTest {
 
     // Magnitudes from a millionth to a billion are written in scientific notation at both ends
-    private fun Random.coefficient(): Float {
-        if (nextBoolean()) return edgeCaseInt(-5..5).toFloat()
-        return edgeCaseFloat(-1f, 1f) * 10f.pow(edgeCaseInt(-12..12))
+    private fun anyCoefficient() = anyValue {
+        if (anyBoolean().value) anyInt(-5, 5).value.toFloat()
+        else anyFloat(-1f, 1f).value * 10f.pow(anyInt(-12, 12).value)
     }
 
-    private fun Random.polynomial(): Polynomial {
-        return Polynomial(List(edgeCaseInt(0..4)) { PolynomialTerm(coefficient(), edgeCaseInt(-3..6)) })
+    private fun anyPolynomial() = anyValue {
+        val term = anyValue { PolynomialTerm(anyCoefficient().value, anyInt(-3, 6).value) }
+        Polynomial(anyList(term, 0..4).value)
     }
 
     @Test
     fun `a polynomial can be parsed from its string`() {
-        checkThat(everySample { polynomial() }).satisfies { polynomial ->
+        checkThat(anyPolynomial()).satisfies { polynomial ->
             Polynomial.of(polynomial.toString()) == polynomial
         }
     }

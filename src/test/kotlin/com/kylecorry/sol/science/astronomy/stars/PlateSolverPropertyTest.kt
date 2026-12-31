@@ -1,19 +1,20 @@
 package com.kylecorry.sol.science.astronomy.stars
 
+import com.kylecorry.lynx.anyFloat
+import com.kylecorry.lynx.anyLong
+import com.kylecorry.lynx.anyValue
+import com.kylecorry.lynx.assume
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseFloat
-import com.kylecorry.lynx.edgeCaseLong
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.science.astronomy.Astronomy
 import com.kylecorry.sol.science.astronomy.units.CelestialObservation
-import com.kylecorry.sol.tests.coordinate
+import com.kylecorry.sol.tests.anyCoordinate
 import com.kylecorry.sol.units.Bearing
 import com.kylecorry.sol.units.Coordinate
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
-import kotlin.random.Random
 
 /**
  * Identifying stars from their altitudes and azimuths.
@@ -37,18 +38,20 @@ class PlateSolverPropertyTest {
         }
     }
 
-    private fun Random.sky(): Sky {
+    // Each sky is slow to solve, so few are checked, which keeps the nightly run within its time limit
+    private fun anySky() = anyValue(iterations = 5) {
         val start = Instant.parse("2026-01-01T00:00:00Z")
-        val time = ZonedDateTime.ofInstant(start.plusSeconds(edgeCaseLong(0L..365L * 24 * 3600)), ZoneOffset.UTC)
-        return Sky(coordinate(), time, edgeCaseFloat(0f, 360f))
+        val seconds = anyLong(0, 365L * 24 * 3600).value
+        val time = ZonedDateTime.ofInstant(start.plusSeconds(seconds), ZoneOffset.UTC)
+        Sky(anyCoordinate().value, time, anyFloat(0f, 360f).value)
     }
 
-    // Skies with fewer than 5 bright stars are not checked, since too few match to be certain. Each sky is slow to
-    // solve, so few are checked, which keeps the nightly run within its time limit.
+    // Skies with fewer than 5 bright stars are not checked, since too few match to be certain
     @Test
     fun `a compass error does not change which stars are identified`() {
-        checkThat(everySample(5) { sky() }).satisfies { sky ->
-            sky.stars.size < 5 || Astronomy.plateSolve(sky.readings, sky.time, sky.location)
+        checkThat(anySky()).satisfies { sky ->
+            assume(sky.stars.size >= 5)
+            Astronomy.plateSolve(sky.readings, sky.time, sky.location)
                 .map { it.reading to it.star } == sky.readings.zip(sky.stars.map { it.first })
         }
     }

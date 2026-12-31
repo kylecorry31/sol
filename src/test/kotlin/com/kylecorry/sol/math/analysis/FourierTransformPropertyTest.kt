@@ -1,15 +1,17 @@
 package com.kylecorry.sol.math.analysis
 
+import com.kylecorry.lynx.anyFloat
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyList
+import com.kylecorry.lynx.anyValue
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseFloat
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.math.ComplexNumber
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
 
 /**
  * The fast Fourier transform and its inverses.
@@ -17,8 +19,9 @@ import kotlin.random.Random
  */
 class FourierTransformPropertyTest {
 
-    private fun Random.signal(sizes: IntRange): List<Float> {
-        return List(1 shl nextInt(sizes.first, sizes.last + 1)) { edgeCaseFloat(-10f, 10f) }
+    private fun anySignal(powers: IntRange) = anyValue {
+        val size = 1 shl anyInt(powers.first, powers.last).value
+        anyList(anyFloat(-10f, 10f), size..size).value
     }
 
     // One term of the discrete Fourier transform, calculated from its definition
@@ -30,7 +33,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the transform matches the definition`() {
-        checkThat(everySample { signal(0..8) }).satisfies { signal ->
+        checkThat(anySignal(0..8)).satisfies { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             signal.indices.all { isTerm(signal, it, spectrum[it]) }
         }
@@ -38,7 +41,7 @@ class FourierTransformPropertyTest {
 
     @Test
     fun `the inverse transform returns the signal`() {
-        checkThat(everySample { signal(0..8) }).satisfies { signal ->
+        checkThat(anySignal(0..8)).satisfies { signal ->
             val inverted = FastFourierTransform.ifft(FastFourierTransform.fft(signal))
             inverted.zip(signal).all { (a, b) -> abs(a - b) < 1e-3f }
         }
@@ -47,7 +50,7 @@ class FourierTransformPropertyTest {
     // The in place transform starts at 4 values, and leaves its output scaled by the size
     @Test
     fun `the in place inverse transform returns the signal`() {
-        checkThat(everySample { signal(2..9) }).satisfies { signal ->
+        checkThat(anySignal(2..9)).satisfies { signal ->
             val spectrum = FastFourierTransform.fft(signal)
             val transform = InPlaceFourierTransform.of(signal.size)
             val real = FloatArray(signal.size)

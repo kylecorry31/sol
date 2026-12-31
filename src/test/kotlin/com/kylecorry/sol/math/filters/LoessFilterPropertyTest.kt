@@ -1,12 +1,15 @@
 package com.kylecorry.sol.math.filters
 
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyList
+import com.kylecorry.lynx.anyOf
+import com.kylecorry.lynx.anyValue
+import com.kylecorry.lynx.assume
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseInt
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.math.Vector2
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
-import kotlin.random.Random
 
 /**
  * LOESS smoothing.
@@ -19,9 +22,9 @@ class LoessFilterPropertyTest {
     }
 
     // Distinct whole x values, so that gaps between neighbors range from 1 to the width
-    private fun Random.line(width: Int): Line {
-        val xs = List(edgeCaseInt(3..30)) { edgeCaseInt(0..width).toFloat() }.distinct()
-        return Line(xs, edgeCaseInt(-5..5), edgeCaseInt(-100..100), listOf(0.3f, 0.5f, 0.6f, 1f).random(this))
+    private fun anyStraightLine(width: Int) = anyValue {
+        val xs = anyList(anyInt(0, width), 3..30).value.distinct().map { it.toFloat() }
+        Line(xs, anyInt(-5, 5).value, anyInt(-100, 100).value, anyOf(0.3f, 0.5f, 0.6f, 1f).value)
     }
 
     // Allows for rounding in proportion to the size of the values, which reach about 5,000
@@ -37,14 +40,15 @@ class LoessFilterPropertyTest {
     // slope, which can leave the line. Those lines are not checked.
     @Test
     fun `robustness iterations do not move points which are already on a line`() {
-        checkThat(everySample { line(1000) }).satisfies { line ->
-            !matches(smooth2D(line, 0), line.points) || matches(smooth2D(line, 2), line.points)
+        checkThat(anyStraightLine(1000)).satisfies { line ->
+            assume(matches(smooth2D(line, 0), line.points))
+            matches(smooth2D(line, 2), line.points)
         }
     }
 
     @Test
     fun `smoothing points on a line leaves them on the line`() {
-        checkThat(everySample { line(1000) }).satisfies { line ->
+        checkThat(anyStraightLine(1000)).satisfies { line ->
             val smoothed = LoessFilter(line.span).filter(line.xs.map { listOf(it) }, line.points.map { it.y })
             matches(smoothed, line.points)
         }

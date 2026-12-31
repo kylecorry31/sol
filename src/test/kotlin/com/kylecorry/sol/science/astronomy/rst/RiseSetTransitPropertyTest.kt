@@ -1,9 +1,12 @@
 package com.kylecorry.sol.science.astronomy.rst
 
+import com.kylecorry.lynx.anyElement
+import com.kylecorry.lynx.anyLong
+import com.kylecorry.lynx.anyOf
+import com.kylecorry.lynx.anyValue
+import com.kylecorry.lynx.assume
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseDouble
-import com.kylecorry.lynx.edgeCaseLong
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.science.astronomy.AstroUtils
 import com.kylecorry.sol.science.astronomy.RiseSetTransitTimes
 import com.kylecorry.sol.science.astronomy.locators.ICelestialLocator
@@ -12,6 +15,7 @@ import com.kylecorry.sol.science.astronomy.locators.StarLocator
 import com.kylecorry.sol.science.astronomy.locators.Sun
 import com.kylecorry.sol.science.astronomy.stars.STAR_CATALOG
 import com.kylecorry.sol.science.astronomy.units.toUniversalTime
+import com.kylecorry.sol.tests.anyCoordinate
 import com.kylecorry.sol.time.Time
 import com.kylecorry.sol.units.Coordinate
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,7 +24,6 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlin.math.abs
-import kotlin.random.Random
 
 /**
  * When the sun, moon, and stars rise, transit, and set.
@@ -47,15 +50,15 @@ class RiseSetTransitPropertyTest {
     }
 
     // Locations are away from the polar circles
-    private fun Random.case(): Case {
-        val location = Coordinate(edgeCaseDouble(-55.0, 55.0), edgeCaseDouble(-180.0, 180.0))
-        val date = LocalDate.of(1990, 1, 1).plusDays(edgeCaseLong(0L..365L * 60))
+    private fun anyCase() = anyValue {
+        val location = anyCoordinate(maxLatitude = 55.0).value
+        val date = LocalDate.of(1990, 1, 1).plusDays(anyLong(0, 365L * 60).value)
             .atStartOfDay(Time.getApproximateTimeZone(location))
-        return when (nextInt(3)) {
-            0 -> Case("Sun", Sun(), listOf(-0.8333, -6.0, -12.0, -18.0).random(this), date, location)
-            1 -> Case("Moon", Moon(), 0.125, date, location)
+        when (anyOf("Sun", "Moon", "Star").value) {
+            "Sun" -> Case("Sun", Sun(), anyOf(-0.8333, -6.0, -12.0, -18.0).value, date, location)
+            "Moon" -> Case("Moon", Moon(), 0.125, date, location)
             else -> {
-                val star = STAR_CATALOG.random(this)
+                val star = anyElement(STAR_CATALOG).value
                 Case(star.name, StarLocator(star), 0.0, date, location)
             }
         }
@@ -133,7 +136,7 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `Newton's events match the altitude`() {
-        checkThat(everySample { case() }).satisfies {
+        checkThat(anyCase()).satisfies {
             eventsMatchTheAltitude(it, it.calculate(NewtonsRiseSetTransitTimeCalculator()), newtonsPrecision(it))
         }
     }
@@ -150,14 +153,14 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `search events match the altitude`() {
-        checkThat(everySample { case() }).satisfies {
+        checkThat(anyCase()).satisfies {
             eventsMatchTheAltitude(it, it.calculate(SearchRiseSetTransitTimeCalculator()), searchPrecision)
         }
     }
 
     @Test
     fun `robust events match the altitude`() {
-        checkThat(everySample { case() }).satisfies {
+        checkThat(anyCase()).satisfies {
             eventsMatchTheAltitude(it, it.calculate(RobustRiseSetTransitTimeCalculator()), robustPrecision(it))
         }
     }
@@ -166,7 +169,7 @@ class RiseSetTransitPropertyTest {
     // differs by a few minutes for the moon
     @Test
     fun `calculators agree on the event times`() {
-        checkThat(everySample { case() }).satisfies {
+        checkThat(anyCase()).satisfies {
             val newtons = it.calculate(NewtonsRiseSetTransitTimeCalculator())
             val search = it.calculate(SearchRiseSetTransitTimeCalculator())
             isClose(newtons.rise, search.rise, 5) && isClose(newtons.transit, search.transit, 15) &&
@@ -176,29 +179,32 @@ class RiseSetTransitPropertyTest {
 
     @Test
     fun `a rise is reported when it crosses above the horizon`() {
-        checkThat(everySample { case() }).satisfies { case ->
+        checkThat(anyCase()).satisfies { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val rises = altitudes(case).zipWithNext().any { (a, b) -> a < -0.5 && b > 0.5 || a < 0 && b >= 0 }
-            !rises || times.rise != null
+            assume(rises)
+            times.rise != null
         }
     }
 
     @Test
     fun `a set is reported when it crosses below the horizon`() {
-        checkThat(everySample { case() }).satisfies { case ->
+        checkThat(anyCase()).satisfies { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val sets = altitudes(case).zipWithNext().any { (a, b) -> a >= 0 && b < 0 }
-            !sets || times.set != null
+            assume(sets)
+            times.set != null
         }
     }
 
     // Only peaks clearly above the horizon are checked
     @Test
     fun `a transit is reported when it peaks above the horizon`() {
-        checkThat(everySample { case() }).satisfies { case ->
+        checkThat(anyCase()).satisfies { case ->
             val times = case.calculate(RobustRiseSetTransitTimeCalculator())
             val peaks = altitudes(case).windowed(3).any { (a, b, c) -> b > 0.5 && b > a && b > c }
-            !peaks || times.transit != null
+            assume(peaks)
+            times.transit != null
         }
     }
 }

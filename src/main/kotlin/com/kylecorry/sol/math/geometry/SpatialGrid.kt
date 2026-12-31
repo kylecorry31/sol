@@ -1,6 +1,7 @@
 package com.kylecorry.sol.math.geometry
 
 import kotlin.math.floor
+import kotlin.math.nextUp
 
 /**
  * A grid index for finding the indexed points near a point without comparing it to every one. Each lookup
@@ -12,6 +13,9 @@ import kotlin.math.floor
 class SpatialGrid(points: List<List<Float>>, val cellSize: Float) {
 
     private val dimensions = points.firstOrNull()?.size ?: 0
+
+    // Slightly wider than cellSize, since a float difference can round a distance just over cellSize down to it
+    private val cellWidth = cellSize.nextUp().toDouble()
     private val cells = HashMap<List<Long>, MutableList<Int>>()
 
     val size = points.size
@@ -70,6 +74,6 @@ class SpatialGrid(points: List<List<Float>>, val cellSize: Float) {
     }
 
     private fun getCell(point: List<Float>): List<Long> {
-        return List(dimensions) { floor(point[it] / cellSize).toLong() }
+        return List(dimensions) { floor(point[it] / cellWidth).toLong() }
     }
 }

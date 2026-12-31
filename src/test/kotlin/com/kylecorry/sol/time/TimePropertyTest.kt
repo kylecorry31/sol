@@ -1,9 +1,13 @@
 package com.kylecorry.sol.time
 
+import com.kylecorry.lynx.anyElement
+import com.kylecorry.lynx.anyLong
+import com.kylecorry.lynx.anyOf
+import com.kylecorry.lynx.anyPair
+import com.kylecorry.lynx.anyValue
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseLong
 import com.kylecorry.lynx.everyPair
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.time.Time.roundNearestMinute
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -11,7 +15,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.Temporal
-import kotlin.random.Random
 
 /**
  * Rounding times, taking readings over a range, and daylight savings.
@@ -29,15 +32,20 @@ class TimePropertyTest {
         "Asia/Kathmandu", "Africa/Casablanca", "Europe/Dublin", "America/Havana"
     ).map { ZoneId.of(it) }
 
-    private fun Random.time(): ZonedDateTime {
-        val seconds = edgeCaseLong(0L..2_000_000_000)
-        return ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), zones.random(this))
+    private fun anyTime() = anyValue {
+        val seconds = anyLong(0, 2_000_000_000).value
+        ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), anyElement(zones).value)
     }
 
-    private fun Random.rounding() = time() to listOf(1, 2, 5, 10, 15, 30).random(this)
+    private fun anyRoundingMinutes() = anyOf(1, 2, 5, 10, 15, 30)
 
-    private fun Random.readings() =
-        Readings(time(), Duration.ofMinutes(edgeCaseLong(0L..3000)), Duration.ofMinutes(edgeCaseLong(1L..200)))
+    private fun anyReadings() = anyValue {
+        Readings(
+            anyTime().value,
+            Duration.ofMinutes(anyLong(0, 3000).value),
+            Duration.ofMinutes(anyLong(1, 200).value)
+        )
+    }
 
     private fun isWithinHalf(a: Temporal, b: Temporal, minutes: Int): Boolean {
         return Duration.between(a, b).abs() <= Duration.ofSeconds(minutes * 30L)
@@ -45,7 +53,7 @@ class TimePropertyTest {
 
     @Test
     fun `a zoned time rounds to the nearest multiple of minutes`() {
-        checkThat(everySample { rounding() }).satisfies { (time, minutes) ->
+        checkThat(anyPair(anyTime(), anyRoundingMinutes())).satisfies { time, minutes ->
             val rounded = time.roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && rounded.second == 0 && isWithinHalf(time, rounded, minutes)
         }
@@ -53,7 +61,7 @@ class TimePropertyTest {
 
     @Test
     fun `a local time rounds to the nearest multiple of minutes`() {
-        checkThat(everySample { rounding() }).satisfies { (time, minutes) ->
+        checkThat(anyPair(anyTime(), anyRoundingMinutes())).satisfies { time, minutes ->
             val rounded = time.toLocalDateTime().roundNearestMinute(minutes)
             rounded.minute % minutes == 0 && isWithinHalf(time.toLocalDateTime(), rounded, minutes)
         }
@@ -61,7 +69,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings start and end on the ends of the range`() {
-        checkThat(everySample { readings() }).satisfies { readings ->
+        checkThat(anyReadings()).satisfies { readings ->
             val times = readings.times
             times.first() == readings.start.toInstant() && times.last() == readings.end.toInstant()
         }
@@ -69,7 +77,7 @@ class TimePropertyTest {
 
     @Test
     fun `readings are in order and no more than a step apart`() {
-        checkThat(everySample { readings() }).satisfies { readings ->
+        checkThat(anyReadings()).satisfies { readings ->
             readings.times.zipWithNext().all { (a, b) -> a < b && Duration.between(a, b) <= readings.step }
         }
     }

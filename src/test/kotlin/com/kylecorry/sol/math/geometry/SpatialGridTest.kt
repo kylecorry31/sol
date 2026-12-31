@@ -62,6 +62,14 @@ class SpatialGridTest {
     }
 
     @Test
+    fun candidatesIncludePointsWhoseDistanceRoundsDownToTheCellSize() {
+        // Just over 1 apart, which is 1 in float
+        val grid = SpatialGrid(listOf(listOf(1f)), 1f)
+
+        assertEquals(listOf(0), grid.getCandidates(listOf(-Float.MIN_VALUE)))
+    }
+
+    @Test
     fun emptyGridHasNoCandidates() {
         val grid = SpatialGrid(emptyList(), 1f)
 

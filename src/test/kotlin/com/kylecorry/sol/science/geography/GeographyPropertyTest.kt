@@ -1,10 +1,16 @@
 package com.kylecorry.sol.science.geography
 
+import com.kylecorry.lynx.anyBoolean
+import com.kylecorry.lynx.anyDouble
+import com.kylecorry.lynx.anyFloat
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyOf
+import com.kylecorry.lynx.anyValue
+import com.kylecorry.lynx.anyWeighted
+import com.kylecorry.lynx.assume
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseDouble
-import com.kylecorry.lynx.edgeCaseFloat
-import com.kylecorry.lynx.everySample
 import com.kylecorry.lynx.everyValue
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.math.Vector2
 import com.kylecorry.sol.science.geography.formatting.DecimalDegreesCoordinateFormat
 import com.kylecorry.sol.science.geography.formatting.DegreesDecimalMinutesCoordinateFormat
@@ -22,7 +28,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.IEEErem
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.random.Random
 
 /**
  * Writing coordinates as text and reading them back, and projecting them onto a flat surface and back.
@@ -31,16 +36,19 @@ import kotlin.random.Random
 class GeographyPropertyTest {
 
     // Favors the poles, antimeridian, equator and whole degrees, where rounding and wrapping go wrong
-    private fun Random.degrees(limit: Int): Double {
-        return when (nextInt(5)) {
-            0 -> limit.toDouble() * nextInt(-1, 2)
-            1 -> nextInt(-limit, limit + 1).toDouble()
-            2 -> (nextInt(-limit, limit) + 0.9999999).coerceIn(-limit.toDouble(), limit.toDouble())
-            else -> edgeCaseDouble(-limit.toDouble(), limit.toDouble())
+    private fun anyDegrees(limit: Int) = anyWeighted(
+        2 to anyDouble(-limit.toDouble(), limit.toDouble()),
+        1 to anyOf(-limit.toDouble(), 0.0, limit.toDouble()),
+        1 to anyValue { anyInt(-limit, limit).value.toDouble() },
+        1 to anyValue {
+            (anyInt(-limit, limit - 1).value + 0.9999999).coerceIn(-limit.toDouble(), limit.toDouble())
         }
-    }
+    )
 
-    private fun Random.coordinate(maxLatitude: Int = 90) = Coordinate(degrees(maxLatitude), degrees(180))
+    // Unlike anyCoordinate, this often picks whole degrees and values just short of them
+    private fun anyLocation(maxLatitude: Int = 90) = anyValue {
+        Coordinate(anyDegrees(maxLatitude).value, anyDegrees(180).value)
+    }
 
     private fun isNear(a: Coordinate, b: Coordinate?, degrees: Double): Boolean {
         return b != null && abs(a.latitude - b.latitude) <= degrees &&
@@ -54,7 +62,7 @@ class GeographyPropertyTest {
             DegreesDecimalMinutesCoordinateFormat() to 1e-5,
             DegreesMinutesSecondsCoordinateFormat() to 3e-5
         )
-        checkThat(everySample { coordinate() }).satisfies { location ->
+        checkThat(anyLocation()).satisfies { location ->
             formats.all { (format, tolerance) ->
                 isNear(location, format.parse(format.toString(location)), tolerance)
             }
@@ -65,7 +73,7 @@ class GeographyPropertyTest {
     @Test
     fun `grid formats can be parsed`() {
         val formats = listOf(UTMCoordinateFormat(), MGRSCoordinateFormat(), USNGCoordinateFormat())
-        checkThat(everySample { coordinate() }).satisfies { location ->
+        checkThat(anyLocation()).satisfies { location ->
             formats.all { format ->
                 isNear(location, format.parse(format.toString(location)), 5e-5)
             }
@@ -86,32 +94,37 @@ class GeographyPropertyTest {
         }
     }
 
+    private fun anyLocationInGreatBritain() = anyValue {
+        Coordinate(anyDouble(50.5, 58.0).value, anyDouble(-5.0, 1.0).value)
+    }
+
     @Test
     fun `OSGB can be parsed in Great Britain`() {
         val format = OSGBCoordinateFormat()
-        checkThat(everySample {
-            Coordinate(edgeCaseDouble(50.5, 58.0), edgeCaseDouble(-5.0, 1.0))
-        }).satisfies { location ->
+        checkThat(anyLocationInGreatBritain()).satisfies { location ->
             isNear(location, format.parse(format.toString(location)), 2e-4)
         }
     }
 
     private data class View(val location: Coordinate, val center: Coordinate, val scale: Float)
 
-    private fun Random.view() = View(coordinate(85), coordinate(85), edgeCaseFloat(10f, 1000f))
+    private fun anyView() = anyValue {
+        View(anyLocation(85).value, anyLocation(85).value, anyFloat(10f, 1000f).value)
+    }
 
     private data class Nearby(val center: Coordinate, val location: Coordinate, val isYFlipped: Boolean)
 
     // A location within a degree of the center of the projection
-    private fun Random.nearby(): Nearby {
-        val center = coordinate(60)
-        val location = Coordinate(center.latitude + edgeCaseDouble(-1.0, 1.0), center.longitude + edgeCaseDouble(-1.0, 1.0))
-        return Nearby(center, location, nextBoolean())
+    private fun anyNearby() = anyValue {
+        val center = anyLocation(60).value
+        val offset = anyDouble(-1.0, 1.0)
+        val location = Coordinate(center.latitude + offset.value, center.longitude + offset.value)
+        Nearby(center, location, anyBoolean().value)
     }
 
     @Test
     fun `the cylindrical equidistant projection can be inverted`() {
-        checkThat(everySample { view() }).satisfies { view ->
+        checkThat(anyView()).satisfies { view ->
             val projection = CylindricalEquidistantProjection(view.scale)
             isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
         }
@@ -119,7 +132,7 @@ class GeographyPropertyTest {
 
     @Test
     fun `the Mercator projection can be inverted`() {
-        checkThat(everySample { view() }).satisfies { view ->
+        checkThat(anyView()).satisfies { view ->
             val projection = MercatorProjection(view.scale)
             isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 1e-3)
         }
@@ -128,16 +141,16 @@ class GeographyPropertyTest {
     // Locations more than 80 degrees from the center are too close to the edge of the globe to check
     @Test
     fun `the orthographic projection can be inverted`() {
-        checkThat(everySample { view() }).satisfies { view ->
+        checkThat(anyView()).satisfies { view ->
             val projection = OrthographicProjection(view.center, Vector2(100f, 200f), view.scale.toDouble())
-            view.center.degreesBetween(view.location) >= 80 ||
-                isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 0.1)
+            assume(view.center.degreesBetween(view.location) < 80)
+            isNear(view.location, projection.toCoordinate(projection.toPixels(view.location)), 0.1)
         }
     }
 
     @Test
     fun `the azimuthal equidistant projection can be inverted`() {
-        checkThat(everySample { nearby() }).satisfies { (center, location, isYFlipped) ->
+        checkThat(anyNearby()).satisfies { (center, location, isYFlipped) ->
             val projection = AzimuthalEquidistantProjection(center, Vector2(5f, 10f), 0.01f, isYFlipped)
             isNear(location, projection.toCoordinate(projection.toPixels(location)), 0.02)
         }

@@ -1,12 +1,15 @@
 package com.kylecorry.sol.math.algebra
 
+import com.kylecorry.lynx.anyFloat
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyList
+import com.kylecorry.lynx.anyValue
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseFloat
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.math.Vector
+import com.kylecorry.sol.tests.anyShuffled
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
-import kotlin.random.Random
 
 /**
  * Solving, inverting, and decomposing matrices.
@@ -20,26 +23,28 @@ class LinearAlgebraPropertyTest {
     }
 
     // The dominant diagonal keeps the matrix well conditioned
-    private fun Random.matrix(size: Int): List<List<Float>> {
-        return List(size) { row ->
+    private fun anyMatrix(size: Int) = anyValue {
+        List(size) { row ->
             List(size) { column ->
-                val value = edgeCaseFloat(-5f, 5f)
+                val value = anyFloat(-5f, 5f).value
                 if (row == column) value + 30 else value
             }
         }
     }
 
+    private fun anySquareMatrix() = anyValue { anyMatrix(anyInt(1, 5).value).value }
+
     // The rows are shuffled so that solving requires pivoting
-    private fun Random.system(): LinearSystem {
-        val size = nextInt(1, 6)
-        return LinearSystem(matrix(size).shuffled(this), List(size) { edgeCaseFloat(-10f, 10f) })
+    private fun anyLinearSystem() = anyValue {
+        val size = anyInt(1, 5).value
+        LinearSystem(anyShuffled(anyMatrix(size).value).value, anyList(anyFloat(-10f, 10f), size..size).value)
     }
 
     // Small integers produce repeated and zero eigenvalues
-    private fun Random.symmetricMatrix(): List<List<Double>> {
-        val size = nextInt(1, 7)
-        val half = List(size) { List(size) { nextInt(-3, 4).toDouble() } }
-        return List(size) { row -> List(size) { half[row][it] + half[it][row] } }
+    private fun anySymmetricMatrix() = anyValue {
+        val size = anyInt(1, 6).value
+        val half = List(size) { List(size) { anyInt(-3, 3).value.toDouble() } }
+        List(size) { row -> List(size) { half[row][it] + half[it][row] } }
     }
 
     private fun decompose(matrix: List<List<Double>>) =
@@ -47,7 +52,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the solution of a linear system is the values it was made from`() {
-        checkThat(everySample { system() }).satisfies { system ->
+        checkThat(anyLinearSystem()).satisfies { system ->
             val solved = LinearAlgebra.solveLinear(system.matrix, Vector(system.b.toFloatArray()))
             system.x.indices.all { abs(solved[it] - system.x[it]) < 1e-2f }
         }
@@ -55,7 +60,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `a matrix times its inverse is the identity`() {
-        checkThat(everySample { matrix(nextInt(1, 6)) }).satisfies { a ->
+        checkThat(anySquareMatrix()).satisfies { a ->
             val matrix = Matrix.create(a.map { it.toFloatArray() }.toTypedArray())
             val product = LinearAlgebra.dot(matrix, LinearAlgebra.inverse(matrix))
             a.indices.all { row ->
@@ -66,7 +71,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `decomposing a symmetric matrix gives its eigenvectors`() {
-        checkThat(everySample { symmetricMatrix() }).satisfies { matrix ->
+        checkThat(anySymmetricMatrix()).satisfies { matrix ->
             val (values, vectors) = decompose(matrix)
             matrix.indices.all { i ->
                 matrix.indices.all { row ->
@@ -79,7 +84,7 @@ class LinearAlgebraPropertyTest {
 
     @Test
     fun `the eigenvectors of a symmetric matrix are orthonormal`() {
-        checkThat(everySample { symmetricMatrix() }).satisfies { matrix ->
+        checkThat(anySymmetricMatrix()).satisfies { matrix ->
             val vectors = decompose(matrix).second
             matrix.indices.all { i ->
                 matrix.indices.all { j ->

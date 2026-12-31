@@ -1,11 +1,13 @@
 package com.kylecorry.sol.math.algebra
 
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyOf
+import com.kylecorry.lynx.anyValue
+import com.kylecorry.lynx.assume
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseInt
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
-import kotlin.random.Random
 
 /**
  * Solving quadratic equations.
@@ -14,11 +16,15 @@ import kotlin.random.Random
  */
 class AlgebraPropertyTest {
 
-    private fun Random.coefficient(): Float {
-        return (if (nextBoolean()) edgeCaseInt(-10..10) else edgeCaseInt(-10_000..10_000)).toFloat()
+    private fun anyCoefficient() = anyValue {
+        val limit = anyOf(10, 10_000).value
+        anyInt(-limit, limit).value.toFloat()
     }
 
-    private fun Random.equation() = QuadraticEquation(coefficient(), coefficient(), coefficient())
+    private fun anyEquation() = anyValue {
+        val coefficient = anyCoefficient()
+        QuadraticEquation(coefficient.value, coefficient.value, coefficient.value)
+    }
 
     // The error of a root, judged against the size of the terms that should cancel out
     private fun solves(equation: QuadraticEquation, x: Float): Boolean {
@@ -26,13 +32,14 @@ class AlgebraPropertyTest {
         return abs(terms.sum()) <= 1e-5 * terms.sumOf { abs(it) } + 1e-5
     }
 
-    // Equations without an x term have no roots to check
+    // Equations without an x term or without real roots have no roots to check
     @Test
     fun `both roots solve the equation`() {
-        checkThat(everySample { equation() }).satisfies { equation ->
+        checkThat(anyEquation()).satisfies { equation ->
+            assume(equation.a != 0f || equation.b != 0f)
             val roots = Algebra.solve(equation)
-            (equation.a == 0f && equation.b == 0f) || roots == null ||
-                (solves(equation, roots.first) && solves(equation, roots.second))
+            assume(roots != null)
+            solves(equation, roots!!.first) && solves(equation, roots.second)
         }
     }
 }

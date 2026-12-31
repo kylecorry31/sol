@@ -1,11 +1,12 @@
 package com.kylecorry.sol.math.optimization
 
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyList
+import com.kylecorry.lynx.anyValue
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseInt
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.math.Range
 import org.junit.jupiter.api.Test
-import kotlin.random.Random
 
 /**
  * Finding the highs and lows of a noisy signal.
@@ -25,8 +26,9 @@ class ExtremaFinderPropertyTest {
         fun fromFunction() = finder.find(Range(0.0, values.lastIndex.toDouble()), ::valueAt)
     }
 
-    private fun Random.signal(): Signal {
-        return Signal(List(edgeCaseInt(1..15)) { edgeCaseInt(-5..5).toFloat() }, edgeCaseInt(1..3))
+    private fun anySignal() = anyValue {
+        val values = anyList(anyInt(-5, 5), 1..15).value.map { it.toFloat() }
+        Signal(values, anyInt(1, 3).value)
     }
 
     private fun alternate(extrema: List<Extremum>): Boolean {
@@ -47,21 +49,21 @@ class ExtremaFinderPropertyTest {
 
     @Test
     fun `highs and lows of a list alternate`() {
-        checkThat(everySample { signal() }).satisfies { alternate(it.fromList()) }
+        checkThat(anySignal()).satisfies { alternate(it.fromList()) }
     }
 
     @Test
     fun `each extremum of a list is the furthest value since the one before it`() {
-        checkThat(everySample { signal() }).satisfies { areFurthestSincePrevious(it, it.fromList()) }
+        checkThat(anySignal()).satisfies { areFurthestSincePrevious(it, it.fromList()) }
     }
 
     @Test
     fun `highs and lows of a function alternate`() {
-        checkThat(everySample { signal() }).satisfies { alternate(it.fromFunction()) }
+        checkThat(anySignal()).satisfies { alternate(it.fromFunction()) }
     }
 
     @Test
     fun `each extremum of a function is the furthest value since the one before it`() {
-        checkThat(everySample { signal() }).satisfies { areFurthestSincePrevious(it, it.fromFunction()) }
+        checkThat(anySignal()).satisfies { areFurthestSincePrevious(it, it.fromFunction()) }
     }
 }

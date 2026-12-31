@@ -1,19 +1,23 @@
 package com.kylecorry.sol.math
 
+import com.kylecorry.lynx.anyFloat
+import com.kylecorry.lynx.anyInt
+import com.kylecorry.lynx.anyList
+import com.kylecorry.lynx.anyOrNull
+import com.kylecorry.lynx.anyValue
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseFloat
-import com.kylecorry.lynx.edgeCaseInt
 import com.kylecorry.lynx.everyPair
-import com.kylecorry.lynx.everySample
 import com.kylecorry.lynx.everyValue
+import com.kylecorry.lynx.passesChecks
 import com.kylecorry.lynx.system
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.math.filters.MedianFilter
 import com.kylecorry.sol.math.filters.RDPFilter
 import com.kylecorry.sol.math.geometry.SpatialGrid
 import com.kylecorry.sol.math.lists.Lists
+import com.kylecorry.sol.tests.anyShuffled
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
-import kotlin.random.Random
 
 /**
  * Buffers, filters, ranges, and searches over lists.
@@ -42,22 +46,23 @@ class CollectionPropertyTest {
     private fun ranges(size: Int) = (0..size).flatMap { start -> (start..size).map { Range(start, it) } }
 
     // Few distinct values, so that there are duplicates
-    private fun Random.reorder(): Reorder {
-        val data = List(nextInt(0, 12)) { nextInt(5) }
-        return Reorder(data, data.indices.shuffled(this))
+    private fun anyReorder() = anyValue {
+        val data = anyList(anyInt(0, 4), 0..11).value
+        Reorder(data, anyShuffled(data.indices.toList()).value)
     }
 
     // Points in 1 to 3 dimensions
-    private fun Random.search(): Search {
-        val dimensions = nextInt(1, 4)
-        val cellSize = nextDouble(0.1, 3.0).toFloat()
-        val point = { List(dimensions) { edgeCaseFloat(-5f, 5f) } }
-        return Search(List(nextInt(0, 30)) { point() }, cellSize, point())
+    private fun anySearch() = anyValue {
+        val dimensions = anyInt(1, 3).value
+        val cellSize = anyFloat(0.1f, 3f).value
+        val point = anyList(anyFloat(-5f, 5f), dimensions..dimensions)
+        Search(anyList(point, 0..29).value, cellSize, point.value)
     }
 
     // A path with one point at each x
-    private fun Random.path(): Path {
-        return Path(List(nextInt(0, 30)) { it to edgeCaseInt(-10..10) }, nextInt(0, 8).toFloat())
+    private fun anyPath() = anyValue {
+        val ys = anyList(anyInt(-10, 10), 0..29).value
+        Path(ys.mapIndexed { x, y -> x to y }, anyInt(0, 7).value.toFloat())
     }
 
     // A null value clears the buffer
@@ -83,45 +88,41 @@ class CollectionPropertyTest {
 
     @Test
     fun `a ring buffer keeps the most recent values`() {
-        checkThat(everyValue(0..5)).satisfies { capacity ->
+        checkThat(everyValue(0..5)).passesChecks { capacity ->
             checkThat(system { RingBuffer<Int>(capacity) })
                 .behavesLike { ArrayDeque<Int>() }
-                .underRandomOperations { if (nextInt(10) == 0) null else edgeCaseInt() }
+                .underRandomOperations(anyOrNull(anyInt(), nullProbability = 0.1))
                 .whenApplying { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
-            true
         }
     }
 
     @Test
     fun `a ring buffer keeps the most recent values of every short sequence`() {
-        checkThat(everyValue(0..3)).satisfies { capacity ->
+        checkThat(everyValue(0..3)).passesChecks { capacity ->
             checkThat(system { RingBuffer<Int>(capacity) })
                 .behavesLike { ArrayDeque<Int>() }
                 .underAllSequences(upTo = 7) { listOf(1, 2, null) }
                 .whenApplying { model, buffer, value -> applyToRingBuffer(capacity, model, buffer, value) }
-            true
         }
     }
 
     @Test
     fun `the median filter returns the median of its window`() {
-        checkThat(everyValue(1..6)).satisfies { size ->
+        checkThat(everyValue(1..6)).passesChecks { size ->
             checkThat(system { MedianFilter(size) })
                 .behavesLike { mutableListOf<Float>() }
-                .underRandomOperations { edgeCaseInt(-20..20).toFloat() }
+                .underRandomOperations(anyValue { anyInt(-20, 20).value.toFloat() })
                 .whenApplying { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
-            true
         }
     }
 
     @Test
     fun `the median filter returns the median of every short sequence`() {
-        checkThat(everyValue(1..4)).satisfies { size ->
+        checkThat(everyValue(1..4)).passesChecks { size ->
             checkThat(system { MedianFilter(size) })
                 .behavesLike { mutableListOf<Float>() }
                 .underAllSequences(upTo = 6) { listOf(-1f, 0f, 1f) }
                 .whenApplying { window, filter, value -> applyToMedianFilter(size, window, filter, value) }
-            true
         }
     }
 
@@ -152,14 +153,14 @@ class CollectionPropertyTest {
 
     @Test
     fun `reordering can be inverted`() {
-        checkThat(everySample { reorder() }).satisfies { (data, indices) ->
+        checkThat(anyReorder()).satisfies { (data, indices) ->
             Lists.reorder(Lists.reorder(data, indices), indices, inverse = true) == data
         }
     }
 
     @Test
     fun `reordering by the sort indices sorts the list`() {
-        checkThat(everySample { reorder() }).satisfies { (data, _) ->
+        checkThat(anyReorder()).satisfies { (data, _) ->
             Lists.reorder(data, Lists.sortIndices(data)) == data.sorted() &&
                 Lists.reorder(data, Lists.sortIndicesDescending(data)) == data.sortedDescending()
         }
@@ -174,7 +175,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a spatial grid returns every nearby point`() {
-        checkThat(everySample { search() }).satisfies { search ->
+        checkThat(anySearch()).satisfies { search ->
             val candidates = SpatialGrid(search.points, search.cellSize).getCandidates(search.query)
             candidates.containsAll(search.points.indices.filter { search.isNearby(search.points[it]) })
         }
@@ -182,7 +183,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a spatial grid returns each point at most once`() {
-        checkThat(everySample { search() }).satisfies { search ->
+        checkThat(anySearch()).satisfies { search ->
             val candidates = SpatialGrid(search.points, search.cellSize).getCandidates(search.query)
             candidates.toSet().size == candidates.size
         }
@@ -190,7 +191,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a simplified path keeps its endpoints`() {
-        checkThat(everySample { path() }).satisfies { path ->
+        checkThat(anyPath()).satisfies { path ->
             val result = path.simplified
             result.firstOrNull() == path.points.firstOrNull() && result.lastOrNull() == path.points.lastOrNull()
         }
@@ -198,7 +199,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `a simplified path only removes points`() {
-        checkThat(everySample { path() }).satisfies { path ->
+        checkThat(anyPath()).satisfies { path ->
             val result = path.simplified
             result == path.points.filter { it in result }
         }
@@ -206,7 +207,7 @@ class CollectionPropertyTest {
 
     @Test
     fun `removed points are within epsilon of the simplified path`() {
-        checkThat(everySample { path() }).satisfies { path ->
+        checkThat(anyPath()).satisfies { path ->
             path.simplified.zipWithNext().all { (a, b) ->
                 path.points.filter { it.first > a.first && it.first < b.first }
                     .all { abs(path.distance(it, a, b)) <= path.epsilon }

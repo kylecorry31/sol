@@ -1,14 +1,20 @@
 package com.kylecorry.sol.science.oceanography
 
+import com.kylecorry.lynx.anyBoolean
+import com.kylecorry.lynx.anyElement
+import com.kylecorry.lynx.anyFloat
+import com.kylecorry.lynx.anyList
+import com.kylecorry.lynx.anyLong
+import com.kylecorry.lynx.anyPair
+import com.kylecorry.lynx.anySet
+import com.kylecorry.lynx.anyValue
 import com.kylecorry.lynx.checkThat
-import com.kylecorry.lynx.edgeCaseDouble
-import com.kylecorry.lynx.edgeCaseFloat
-import com.kylecorry.lynx.edgeCaseLong
-import com.kylecorry.lynx.everySample
+import com.kylecorry.lynx.value
 import com.kylecorry.sol.science.oceanography.waterlevel.GapWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.HarmonicWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.LunitidalWaterLevelCalculator
 import com.kylecorry.sol.science.oceanography.waterlevel.RuleOfTwelfthsWaterLevelCalculator
+import com.kylecorry.sol.tests.anyCoordinate
 import com.kylecorry.sol.units.Coordinate
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -16,7 +22,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.math.abs
-import kotlin.random.Random
 
 /**
  * Estimating water levels from tides.
@@ -28,32 +33,37 @@ class WaterLevelPropertyTest {
 
     private data class Lunitidal(val location: Coordinate, val interval: Duration, val times: List<ZonedDateTime>)
 
-    private fun Random.time(): ZonedDateTime {
-        return ZonedDateTime.ofInstant(Instant.ofEpochSecond(edgeCaseLong(600_000_000L..2_200_000_000)), ZoneOffset.UTC)
+    private fun anyTime() = anyValue {
+        val seconds = anyLong(600_000_000, 2_200_000_000).value
+        ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZoneOffset.UTC)
     }
 
-    private fun Random.tides(): Pair<Tide, Tide> {
-        val start = time()
-        val end = start.plusMinutes(edgeCaseLong(60L..800))
-        val low = edgeCaseFloat(-5f, 0f)
-        val high = low + edgeCaseFloat(0.1f, 8f)
-        return if (nextBoolean()) Tide.low(start, low) to Tide.high(end, high)
+    private fun anyTides() = anyValue {
+        val start = anyTime().value
+        val end = start.plusMinutes(anyLong(60, 800).value)
+        val low = anyFloat(-5f, 0f).value
+        val high = low + anyFloat(0.1f, 8f).value
+        if (anyBoolean().value) Tide.low(start, low) to Tide.high(end, high)
         else Tide.high(start, high) to Tide.low(end, low)
     }
 
-    private fun Random.harmonics(): Harmonics {
-        val harmonics = TideConstituent.entries.shuffled(this).take(nextInt(1, 8)).map {
-            TidalHarmonic(it, edgeCaseFloat(0f, 2f), edgeCaseFloat(0f, 360f))
+    private fun anyGapFrequency() = anyFloat(0.1f, 1f)
+
+    private fun anyHarmonics() = anyValue {
+        val constituents = anySet(anyElement(TideConstituent.entries), 1..7).value
+        val harmonics = constituents.map {
+            TidalHarmonic(it, anyFloat(0f, 2f).value, anyFloat(0f, 360f).value)
         }
-        return Harmonics(harmonics, time(), Duration.ofSeconds(edgeCaseLong(60L..20_000)))
+        Harmonics(harmonics, anyTime().value, Duration.ofSeconds(anyLong(60, 20_000).value))
     }
 
     // 8 times within two weeks of each other, in any order
-    private fun Random.lunitidal(): Lunitidal {
-        val location = Coordinate(edgeCaseDouble(-60.0, 60.0), edgeCaseDouble(-180.0, 180.0))
-        val interval = Duration.ofMinutes(edgeCaseLong(0L..744))
-        val start = time()
-        return Lunitidal(location, interval, List(8) { start.plusMinutes(edgeCaseLong(0L..20_000)) })
+    private fun anyLunitidal() = anyValue {
+        val location = anyCoordinate(maxLatitude = 60.0).value
+        val interval = Duration.ofMinutes(anyLong(0, 744).value)
+        val start = anyTime().value
+        val offsets = anyList(anyLong(0, 20_000), 8..8).value
+        Lunitidal(location, interval, offsets.map { start.plusMinutes(it) })
     }
 
     // 21 evenly spaced levels from the first tide to the second
@@ -67,7 +77,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `rule of twelfths levels start and end on the tides`() {
-        checkThat(everySample { tides() }).satisfies { (first, second) ->
+        checkThat(anyTides()).satisfies { (first, second) ->
             val levels = ruleOfTwelfthsLevels(first, second)
             isAt(levels.first(), first) && isAt(levels.last(), second)
         }
@@ -75,7 +85,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `rule of twelfths levels only move towards the second tide`() {
-        checkThat(everySample { tides() }).satisfies { (first, second) ->
+        checkThat(anyTides()).satisfies { (first, second) ->
             ruleOfTwelfthsLevels(first, second)
                 .zipWithNext { a, b -> if (first.isHigh) a - b else b - a }
                 .all { it >= -1e-4f }
@@ -84,7 +94,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `gap levels start and end on the tides`() {
-        checkThat(everySample { tides() to edgeCaseFloat(0.1f, 1f) }).satisfies { (tides, frequency) ->
+        checkThat(anyPair(anyTides(), anyGapFrequency())).satisfies { tides, frequency ->
             val (first, second) = tides
             val calculator = GapWaterLevelCalculator(first, second, frequency)
             isAt(calculator.calculate(first.time), first) && isAt(calculator.calculate(second.time), second)
@@ -94,7 +104,7 @@ class WaterLevelPropertyTest {
     // Checked every 10 minutes
     @Test
     fun `gap levels stay between the tides`() {
-        checkThat(everySample { tides() to edgeCaseFloat(0.1f, 1f) }).satisfies { (tides, frequency) ->
+        checkThat(anyPair(anyTides(), anyGapFrequency())).satisfies { tides, frequency ->
             val (first, second) = tides
             val heights = listOf(checkNotNull(first.height), checkNotNull(second.height))
             val range = heights.min() - 1e-2f..heights.max() + 1e-2f
@@ -106,7 +116,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `bulk harmonic levels match single levels`() {
-        checkThat(everySample { harmonics() }).satisfies { (harmonics, start, step) ->
+        checkThat(anyHarmonics()).satisfies { (harmonics, start, step) ->
             val levels = HarmonicWaterLevelCalculator(harmonics).calculate(start, step, 100)
             val single = HarmonicWaterLevelCalculator(harmonics)
             levels.indices.all { abs(levels[it] - single.calculate(start.plus(step.multipliedBy(it.toLong())))) < 1e-2f }
@@ -115,7 +125,7 @@ class WaterLevelPropertyTest {
 
     @Test
     fun `lunitidal levels do not depend on what was calculated before`() {
-        checkThat(everySample { lunitidal() }).satisfies { (location, interval, times) ->
+        checkThat(anyLunitidal()).satisfies { (location, interval, times) ->
             val calculator = LunitidalWaterLevelCalculator(interval, location)
             times.all {
                 abs(calculator.calculate(it) - LunitidalWaterLevelCalculator(interval, location).calculate(it)) < 1e-2f
